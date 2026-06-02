@@ -5,8 +5,8 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useGLTF, OrbitControls, Environment } from "@react-three/drei";
 import * as THREE from "three";
 
-// Pre-fetch helper (optional)
-// useGLTF.preload(url)
+// Safe global touch device detection
+const isTouch = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 
 interface ModelViewerProps {
   url: string;
@@ -73,8 +73,8 @@ function Model({
       groupRef.current.rotation.y += autoRotateSpeed * 0.05 * state.clock.getDelta();
     }
 
-    // Cursor parallax sway
-    if (enableMouseParallax) {
+    // Cursor parallax sway (disabled on touch devices to prevent cursor coordinate jumping)
+    if (enableMouseParallax && !isTouch) {
       const targetY = state.pointer.x * 0.35;
       const targetX = -state.pointer.y * 0.3;
       groupRef.current.rotation.y += (targetY - groupRef.current.rotation.y) * 0.05;

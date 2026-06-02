@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 
 const ModelViewer = dynamic(() => import("@/components/ModelViewer"), {
   ssr: false,
+  loading: () => <div className="absolute inset-0 bg-[#0A0A0A]" /> // Sleek dark placeholder while WebGL initializes
 });
 
 const rise = {
