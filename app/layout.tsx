@@ -35,7 +35,7 @@ const script = Italianno({
 });
 
 export const metadata: Metadata = {
-  title: "Shubham Ahuja — AI Engineer & Data Scientist",
+  title: "Shubham Ahuja",
   description:
     "Portfolio of Shubham Ahuja — AI Engineer & Data Scientist based in Delhi, India. Built for intelligence.",
 };
