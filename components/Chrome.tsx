@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { motion, useScroll, useSpring } from "framer-motion";
+import AmbientBackground from "./AmbientBackground";
 
 export default function Chrome() {
   const cursor = useRef<HTMLDivElement>(null);
@@ -46,6 +47,7 @@ export default function Chrome() {
 
   return (
     <>
+      <AmbientBackground />
       <div className="grain" />
       <div className="glow a" />
       <div className="glow b" />
