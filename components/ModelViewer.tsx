@@ -100,6 +100,44 @@ interface ModelInnerProps {
   autoRotateSpeed: number;
   onLoaded?: () => void;
 }
+const NativeTechFallback: React.FC = () => {
+  const meshRef = useRef<THREE.Group>(null);
+
+  // Slow, floating rotation effect
+  useFrame((state, delta) => {
+    if (meshRef.current) {
+      meshRef.current.rotation.y += 0.2 * delta;
+      meshRef.current.rotation.x += 0.1 * delta;
+      // Gentle floating hover movement
+      meshRef.current.position.y = Math.sin(state.clock.getElapsedTime()) * 0.05;
+    }
+  });
+
+  return (
+    <group ref={meshRef}>
+      {/* Outer wireframe shell */}
+      <mesh>
+        <torusKnotGeometry args={[0.5, 0.15, 120, 16, 3, 4]} />
+        <meshStandardMaterial 
+          color="#333333" 
+          wireframe={true} 
+          roughness={0.1}
+          metalness={0.9}
+        />
+      </mesh>
+      {/* Inner glowing core nodes */}
+      <points>
+        <torusKnotGeometry args={[0.5, 0.15, 120, 16, 3, 4]} />
+        <pointsMaterial 
+          color="#E53935" /* Our exact Laser Red accent color */
+          size={0.015} 
+          sizeAttenuation={true} 
+        />
+      </points>
+    </group>
+  );
+};
+
 const ModelInner: React.FC<ModelInnerProps> = ({
   url,
   xOff,
@@ -355,16 +393,21 @@ const ModelInner: React.FC<ModelInnerProps> = ({
     if (need) invalidate();
   });
 
-  if (!url) return null;
-  const ext = url.split('.').pop()?.toLowerCase();
+  const ext = url ? url.split('.').pop()?.toLowerCase() : undefined;
 
   return (
     <group ref={outer}>
       <group ref={inner}>
-        {/* Render separate valid hook-compliant wrappers based on extension */}
-        {(ext === 'glb' || ext === 'gltf') && <GLTFComponent url={url} />}
-        {ext === 'fbx' && <FBXComponent url={url} />}
-        {ext === 'obj' && <OBJComponent url={url} />}
+        {/* If url exists, render loaders, otherwise render native fallback */}
+        {url ? (
+          <>
+            {(ext === 'glb' || ext === 'gltf') && <GLTFComponent url={url} />}
+            {ext === 'fbx' && <FBXComponent url={url} />}
+            {ext === 'obj' && <OBJComponent url={url} />}
+          </>
+        ) : (
+          <NativeTechFallback />
+        )}
       </group>
     </group>
   );

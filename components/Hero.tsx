@@ -23,19 +23,17 @@ export default function Hero() {
       {/* Background Model Viewer Layer - z-index: 0 */}
       <div className="absolute inset-0 w-full h-screen z-0">
         <ModelViewer
-          url="/models/abstract_data_node.glb"
+          url="" /* Empty string lets it fallback to native geometric mesh */
           width="100%"
           height="100vh"
           showScreenshotButton={false}
           fadeIn={true}
-          autoRotate={true}
-          autoRotateSpeed={0.15}
+          autoRotate={false} /* Handled natively inside the fallback loop */
           enableMouseParallax={true}
           enableHoverRotation={true}
           enableManualZoom={false}
-          ambientIntensity={0.15}
-          keyLightIntensity={0.7}
-          fillLightIntensity={0.3}
+          ambientIntensity={0.4}
+          keyLightIntensity={1}
           environmentPreset="none"
         />
       </div>
