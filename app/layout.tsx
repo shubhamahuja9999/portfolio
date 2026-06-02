@@ -6,6 +6,7 @@ import {
   Italianno,
   Space_Grotesk,
 } from "next/font/google";
+import GlobalErrorBoundary from "@/components/GlobalErrorBoundary";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -50,7 +51,9 @@ export default function RootLayout({
       <body
         className={`${display.variable} ${tech.variable} ${body.variable} ${mono.variable} ${script.variable}`}
       >
-        {children}
+        <GlobalErrorBoundary>
+          {children}
+        </GlobalErrorBoundary>
       </body>
     </html>
   );
