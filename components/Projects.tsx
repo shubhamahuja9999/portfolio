@@ -112,19 +112,18 @@ export default function Projects() {
             <motion.div className="proj-track" ref={track} style={{ x }}>
               {PROJECTS.map((p) => (
                 <motion.article
-                  className="pcard h-[500px] w-[350px] md:w-[450px] shrink-0 relative overflow-hidden flex flex-col"
+                  className="pcard h-[500px] w-[350px] md:w-[450px] shrink-0 relative overflow-hidden flex flex-col justify-between p-8"
                   key={p.num}
                   initial="initial"
                   whileHover="hover"
                   style={{
-                    padding: 0,
                     height: "500px",
                   }}
                 >
-                  {/* Background Image & Sleek Gradient Vignette Overlay */}
+                  {/* Background Image - absolute z-0 */}
                   <motion.div
                     variants={imageVariants}
-                    className="absolute inset-0 w-full h-full"
+                    className="absolute inset-0 w-full h-full pointer-events-none"
                     style={{ zIndex: 0 }}
                   >
                     <img
@@ -132,31 +131,26 @@ export default function Projects() {
                       alt={p.title}
                       className="w-full h-full object-cover"
                     />
-                    {/* Vignette overlay for text legibility */}
+                    {/* Sleek Gradient Overlay */}
                     <div
                       className="absolute inset-0"
                       style={{
-                        background: "linear-gradient(to bottom, rgba(10, 10, 11, 0.8) 0%, rgba(10, 10, 11, 0.3) 55%, rgba(10, 10, 11, 0.9) 100%)",
+                        background: "linear-gradient(to bottom, rgba(10, 10, 11, 0.7) 0%, rgba(10, 10, 11, 0.25) 50%, rgba(10, 10, 11, 0.9) 100%)",
                       }}
                     />
                   </motion.div>
 
-                  {/* Persistent Header (Project Name & Card Index) - 100% visible, z-index: 20 */}
-                  <div
-                    className="absolute top-0 left-0 right-0 p-8 z-20 flex justify-between items-start"
-                    style={{
-                      background: "linear-gradient(to bottom, rgba(10, 10, 11, 0.9) 0%, rgba(10, 10, 11, 0) 100%)",
-                    }}
-                  >
+                  {/* Zone 1: The Header (Persistent Top) - z-index: 20 */}
+                  <div className="w-full flex justify-between items-start h-12 z-20 relative pointer-events-none">
                     <h3
                       style={{
                         margin: 0,
                         fontFamily: "var(--font-display), sans-serif",
                         fontWeight: 700,
-                        fontSize: "clamp(22px, 2.6vw, 36px)",
+                        fontSize: "clamp(22px, 2.6vw, 32px)",
                         letterSpacing: "-0.01em",
                         color: "var(--bone)",
-                        textShadow: "0 2px 12px rgba(0, 0, 0, 0.8)",
+                        textShadow: "0 2px 10px rgba(0, 0, 0, 0.9)",
                       }}
                     >
                       {p.title}
@@ -167,44 +161,36 @@ export default function Projects() {
                         margin: 0,
                         fontFamily: "var(--font-display), sans-serif",
                         fontWeight: 800,
-                        fontSize: "clamp(44px, 5vw, 64px)",
+                        fontSize: "clamp(36px, 4.5vw, 54px)",
                         lineHeight: 0.8,
                         color: "transparent",
                         WebkitTextStroke: "1.2px var(--steel)",
-                        textShadow: "0 2px 12px rgba(0, 0, 0, 0.6)",
+                        textShadow: "0 2px 10px rgba(0, 0, 0, 0.7)",
                       }}
                     >
                       {p.num}
                     </span>
                   </div>
 
-                  {/* Hover Reveal Content (Metric, Description, Tech Stack) - z-index: 10 */}
+                  {/* Zone 2: The Core Content Area (The Interactive Middle) - z-index: 10 */}
                   <motion.div
                     variants={contentVariants}
-                    className="absolute bottom-0 left-0 right-0 p-8 z-10 flex flex-col justify-end"
+                    className="flex-1 w-full flex flex-col justify-center my-4 relative z-10"
                     style={{
-                      background: "linear-gradient(to top, rgba(10, 10, 11, 0.98) 0%, rgba(10, 10, 11, 0.7) 70%, rgba(10, 10, 11, 0) 100%)",
+                      maxHeight: "300px",
+                      overflow: "hidden",
                     }}
                   >
-                    {/* Metric Percentage */}
-                    <div
-                      className="metric"
-                      style={{
-                        position: "relative",
-                        top: "auto",
-                        right: "auto",
-                        textAlign: "left",
-                        marginBottom: "16px",
-                      }}
-                    >
+                    {/* Metric percentage display */}
+                    <div className="mb-3 text-left">
                       <b
                         style={{
                           fontFamily: "var(--font-display), sans-serif",
                           fontWeight: 800,
-                          fontSize: "clamp(30px, 3.5vw, 52px)",
+                          fontSize: "clamp(28px, 3vw, 44px)",
                           color: "var(--accent-2)",
                           lineHeight: "1.1",
-                          display: "block",
+                          textShadow: "0 2px 8px rgba(0, 0, 0, 0.8)",
                         }}
                       >
                         {p.metric}
@@ -217,28 +203,34 @@ export default function Projects() {
                           color: "var(--bone-dim)",
                           textTransform: "uppercase",
                           display: "block",
-                          marginTop: "4px",
+                          marginTop: "2px",
                         }}
                       >
                         {p.label}
                       </small>
                     </div>
 
-                    {/* Description */}
+                    {/* Bounded Description with Line-Clamp */}
                     <p
+                      className="text-sm line-clamp-3 text-neutral-400"
                       style={{
                         color: "var(--bone-dim)",
-                        fontSize: "clamp(14px, 1.1vw, 17px)",
-                        lineHeight: 1.6,
+                        fontSize: "14px",
+                        lineHeight: "1.5",
                         maxWidth: "42ch",
-                        margin: "0 0 20px 0",
+                        margin: "0 0 14px 0",
+                        display: "-webkit-box",
+                        WebkitLineClamp: 3,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                        textShadow: "0 2px 8px rgba(0, 0, 0, 0.9)",
                       }}
                     >
                       {p.body}
                     </p>
 
-                    {/* Tech Pills */}
-                    <div className="stack" style={{ display: "flex", flexWrap: "wrap", gap: "8px", margin: 0 }}>
+                    {/* Tech stack pills in normal flow */}
+                    <div className="flex flex-wrap gap-2 m-0">
                       {p.stack.map((s) => (
                         <span
                           key={s}
@@ -248,9 +240,9 @@ export default function Projects() {
                             letterSpacing: "0.1em",
                             color: "var(--accent)",
                             border: "1px solid rgba(255, 61, 46, 0.25)",
-                            padding: "6px 12px",
+                            padding: "4px 10px",
                             borderRadius: "100px",
-                            background: "rgba(229, 57, 53, 0.05)",
+                            background: "rgba(10, 10, 11, 0.8)",
                           }}
                         >
                           {s}
@@ -258,6 +250,16 @@ export default function Projects() {
                       ))}
                     </div>
                   </motion.div>
+
+                  {/* Zone 3: The Footer (Persistent Bottom) - z-index: 20 */}
+                  <div
+                    className="w-full h-8 flex items-center pt-2 border-t border-transparent z-20 relative font-mono text-[10px] tracking-[0.25em] text-[var(--bone-dim)] uppercase select-none pointer-events-none"
+                    style={{
+                      borderTopColor: "rgba(239, 235, 226, 0.08)",
+                    }}
+                  >
+                    <span className="text-[var(--accent)] mr-2">↔</span> scroll to pan · three builds
+                  </div>
                 </motion.article>
               ))}
               <motion.a
@@ -296,10 +298,7 @@ export default function Projects() {
           </div>
         </div>
 
-        {/* Hint anchored to bottom of viewport */}
-        <div className="proj-hint">
-          <span className="arrow">↔</span> scroll to pan · three builds
-        </div>
+
       </div>
     </section>
   );
