@@ -112,7 +112,7 @@ export default function Projects() {
             <motion.div className="proj-track" ref={track} style={{ x }}>
               {PROJECTS.map((p) => (
                 <motion.article
-                  className="pcard h-[500px] w-[350px] md:w-[450px] shrink-0 relative overflow-hidden flex flex-col justify-between p-8"
+                  className="pcard h-[500px] w-[350px] md:w-[450px] shrink-0 relative overflow-hidden flex flex-col justify-start p-8"
                   key={p.num}
                   initial="initial"
                   whileHover="hover"
@@ -250,16 +250,6 @@ export default function Projects() {
                       ))}
                     </div>
                   </motion.div>
-
-                  {/* Zone 3: The Footer (Persistent Bottom) - z-index: 20 */}
-                  <div
-                    className="w-full h-8 flex items-center pt-2 border-t border-transparent z-20 relative font-mono text-[10px] tracking-[0.25em] text-[var(--bone-dim)] uppercase select-none pointer-events-none"
-                    style={{
-                      borderTopColor: "rgba(239, 235, 226, 0.08)",
-                    }}
-                  >
-                    <span className="text-[var(--accent)] mr-2">↔</span> scroll to pan · three builds
-                  </div>
                 </motion.article>
               ))}
               <motion.a
@@ -298,7 +288,12 @@ export default function Projects() {
           </div>
         </div>
 
-
+        {/* Global Pinned Indicator at the bottom of h-screen sticky viewport */}
+        <div
+          className="absolute bottom-6 left-12 md:left-16 z-20 font-mono text-[11px] tracking-[0.25em] text-[var(--bone-dim)] uppercase select-none pointer-events-none"
+        >
+          <span className="text-[var(--accent)] mr-2">↔</span> scroll to pan · three builds
+        </div>
       </div>
     </section>
   );
