@@ -1,3 +1,5 @@
+@font-face{font-family:"Saira Variable";src:url(/fonts/saira.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"Saira Variable";src:url(/fonts/saira-italic.woff2) format("woff2");font-weight:100 900;font-style:italic;font-display:swap}
 :root{--red:#e10a1d;--bone:#f4f0e8;--ink:#0d0e10}
 *{box-sizing:border-box}html{background:var(--ink)}body{margin:0;color:var(--bone);font-family:"Saira Variable",system-ui,sans-serif;overflow-x:hidden}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}#scroll{pointer-events:none}
@@ -48,3 +50,4 @@ body:not(.garage) #radio{bottom:auto;top:96px}
 .skip{pointer-events:auto;font:700 14px "Saira Variable",system-ui,sans-serif;color:#15171a;background:var(--bone);padding:11px 16px;text-decoration:none;white-space:nowrap}.skip:hover{background:var(--red);color:#fff}.skip:focus-visible{outline:2px solid var(--red);outline-offset:3px}
 #load .skip{position:absolute;left:50%;bottom:12vh;transform:translateX(-50%)}
 @media(max-width:560px){header svg{width:58px}#tools{gap:6px}#tools button,#tools .skip{padding:10px 9px;font-size:12.5px}#sound{min-width:0}}
+.noscript{position:relative;z-index:10;padding:24px;font-size:18px}.noscript a{color:#fff}

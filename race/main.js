@@ -1,5 +1,3 @@
-import "@fontsource-variable/saira/standard-italic.css";
-import "@fontsource-variable/saira/index.css";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
@@ -355,7 +353,7 @@ function frame(now) {
   $("#hint").style.opacity = 0; camera.clearViewOffset();
   draw(raw);
 }
-window.__race = { set: (x) => { scrollTo(0, x * (document.documentElement.scrollHeight - innerHeight)); launch.phase = "done"; read(); w = goal; dirty = true; }, launch, sound: () => sound, toP, toW, at: (x) => __race.set(toW(x)), late, info: () => ({ p, t: raceTime(p), speed: pose.speed, ratio, light, ms: window.__ms, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, ghostTris: gGeo.attributes.position.count / 3 }), THREE, scene, camera, heroPose, orbit, composer, renderer, key, ratio: (r) => { ratio = r; resize(); } };
+if (location.search.includes("debug")) window.__race = { set: (x) => { scrollTo(0, x * (document.documentElement.scrollHeight - innerHeight)); launch.phase = "done"; read(); w = goal; dirty = true; }, launch, sound: () => sound, toP, toW, at: (x) => __race.set(toW(x)), late, info: () => ({ p, t: raceTime(p), speed: pose.speed, ratio, light, ms: window.__ms, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, ghostTris: gGeo.attributes.position.count / 3 }), THREE, scene, camera, heroPose, orbit, composer, renderer, key, ratio: (r) => { ratio = r; resize(); } };
 // Draw only while something moves, at 60 to 75 frames a second. Constant redrawing makes laptops hot, and then slow.
 renderer.setRenderTarget(composer.renderTarget2); { const c = renderer.compileAsync(garage.scene, camera).catch(() => {}); renderer.setRenderTarget(null); await Promise.race([c, new Promise((r) => setTimeout(r, 6000))]); }
 renderer.info.autoReset = false; let idle = false;

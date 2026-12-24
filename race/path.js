@@ -1,6 +1,6 @@
 // The real RaceMind circuit and recorded laps. 1 simulator unit = 1 metre.
 import * as THREE from "three";
-import G from "../../ghost-laps/ghosts_1028.json";
+import G from "../ghost-laps/ghosts_1028.json";
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 export const HALF = G.half_width;
 const curve = new THREE.CatmullRomCurve3(G.track.map(([x, y]) => V(x, -y)), true, "centripetal");
