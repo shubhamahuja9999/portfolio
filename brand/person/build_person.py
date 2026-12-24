@@ -6,10 +6,11 @@ import numpy as np
 src, out = sys.argv[1:3]
 SCALE, GROUND, BACK, HEAD = 0.1035, 8.18, 0.026, np.array([0, 1.69, 0.006])
 SHAPE = {  # how strongly each MakeHuman shape is applied
-    "caucasian-male-young": .55, "asian-male-young": .25, "african-male-young": .2,
-    "universal-male-young-averagemuscle-averageweight": .62, "universal-male-young-maxmuscle-averageweight": .38,
-    "head-oval": .25, "head-rectangular": .35, "head-square": .12, "chin-bones-incr": .3, "chin-prominent-incr": .25,
-    "l-cheek-bones-incr": .35, "r-cheek-bones-incr": .35, "nose-scale-horiz-decr": .3, "l-eye-height2-incr": .35, "r-eye-height2-incr": .35, "l-eye-scale-incr": .3, "r-eye-scale-incr": .3, "mouth-corner-puller": .5,
+    "caucasian-male-young": .76, "asian-male-young": .18, "african-male-young": .06,
+    "universal-male-young-averagemuscle-averageweight": .85, "universal-male-young-maxmuscle-averageweight": .15,
+    "head-oval": .55, "head-age-decr": .25, "chin-width-decr": .3, "chin-triangle": .15, "chin-prominent-incr": .2,
+    "l-cheek-volume-incr": .3, "r-cheek-volume-incr": .3, "nose-scale-horiz-decr": .15, "nose-point-width-decr": .2,
+    "mouth-upperlip-volume-decr": .35, "mouth-lowerlip-volume-decr": .3, "mouth-scale-horiz-incr": .15, "l-eye-height2-incr": .25, "r-eye-height2-incr": .25, "l-eye-scale-incr": .15, "r-eye-scale-incr": .15, "mouth-corner-puller": .62, "neck-scale-horiz-decr": .3,
 }
 V, F, g = [], {}, None
 for line in open(f"{src}/base.obj"):

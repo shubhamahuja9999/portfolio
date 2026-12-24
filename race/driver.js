@@ -16,8 +16,8 @@ const M = () => ({
   sleeve: new THREE.MeshPhysicalMaterial({ roughness: 0.72, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color("#ff8a80"), map: tex(256, 64, (c, w, h) => { c.fillStyle = "#b90716"; c.fillRect(0, 0, w, h); c.fillStyle = INK; c.fillRect(0, 0, 11, h); c.fillRect(w - 11, 0, 11, h); c.fillStyle = "#cfcabf"; c.fillRect(11, 0, 4, h); c.fillRect(w - 15, 0, 4, h); }) }),
   collar: new THREE.MeshStandardMaterial({ color: "#101114", roughness: 0.8, side: THREE.DoubleSide }), black: new THREE.MeshStandardMaterial({ color: "#101114", roughness: 0.7 }), glove: new THREE.MeshStandardMaterial({ color: "#17181c", roughness: 0.75 }),
   bone: new THREE.MeshStandardMaterial({ color: "#a9a59c", roughness: 0.8, envMapIntensity: 0.5 }),
-  skin: skinPaint(new THREE.MeshPhysicalMaterial({ color: "#c08a66", roughness: 0.5, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color("#ff8f6b"), specularIntensity: 0.7 })),
-  hair: hairPaint(new THREE.MeshPhysicalMaterial({ color: "#17100c", roughness: 0.38, specularIntensity: 0.8 })), fuzz: hairPaint(new THREE.MeshStandardMaterial({ color: "#1a120e", roughness: 0.7 })),
+  skin: skinPaint(new THREE.MeshPhysicalMaterial({ color: "#ca9470", roughness: 0.5, sheen: 0.35, sheenRoughness: 0.5, sheenColor: new THREE.Color("#ff8f6b"), specularIntensity: 0.7 })),
+  hair: hairPaint(new THREE.MeshPhysicalMaterial({ color: "#120e0c", roughness: 0.36, specularIntensity: 0.8 })), fuzz: hairPaint(new THREE.MeshStandardMaterial({ color: "#1a120e", roughness: 0.7 })),
   eye: new THREE.MeshPhysicalMaterial({ roughness: 0.22, envMapIntensity: 0.6 }), wet: new THREE.MeshPhysicalMaterial({ color: "#000000", roughness: 0.03, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, specularIntensity: 1 }),
 });
 

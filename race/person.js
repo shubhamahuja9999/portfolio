@@ -43,20 +43,20 @@ function painted(m, key, color, relief, decl = "") {
 }
 
 // Where hair grows, in head space (metres). Each returns 0..1.
-const MOUTH = -0.0835;
-function beardAt(x, y, z) { // Italian style: moustache joined to a chin beard, clean cheeks, short line on the jaw
-  x = Math.abs(x); const front = ss(0.045, 0.07, z), up = y > MOUTH, e = Math.hypot(x / 0.0345, (y - MOUTH) / (up ? 0.0205 : 0.0305)), ring = ss(0.66, 0.8, e) * (1 - ss(0.98, 1.12, e)), chin = (1 - ss(-0.113, -0.105, y)) * (1 - ss(0.024, 0.036, x)) * ss(-0.148, -0.136, y), soul = (1 - ss(0.0035, 0.0065, x)) * ss(-0.112, -0.108, y) * (1 - ss(-0.101, -0.097, y));
-  const line = mix(-0.118, -0.042, ss(0.088, 0.016, z) ** 1.1), jaw = ss(line - 0.021, line - 0.013, y) * (1 - ss(line - 0.001, line + 0.006, y)) * ss(0.022, 0.034, x) * ss(0.012, 0.024, z);
-  return { full: Math.max(ring, chin, soul) * front, jaw };
+const MOUTH = -0.0838, lips = (x) => MOUTH + 5.6 * x * x; // the line where the lips meet, lifted at the corners by the smile
+function beardAt(x, y, z) { // a thin moustache and a small chin beard that do not join, with light stubble along the jaw
+  x = Math.abs(x); const front = ss(0.045, 0.07, z), v = y - lips(x), tash = ss(0.0075, 0.0095, v) * (1 - ss(0.0135, 0.018, v)) * (1 - ss(0.027, 0.036, x)) * mix(0.45, 1, ss(0.0, 0.005, x)), soul = (1 - ss(0.004, 0.009, x)) * ss(-0.112, -0.107, y) * (1 - ss(-0.101, -0.097, y)) * 0.7, chin = (1 - ss(-0.116, -0.106, y)) * (1 - ss(0.014, 0.03, x)) * ss(-0.15, -0.134, y) * 0.8;
+  const line = mix(-0.116, -0.04, ss(0.09, 0.016, z)), jaw = ss(line - 0.026, line - 0.01, y) * (1 - ss(line - 0.006, line + 0.012, y)) * ss(0.02, 0.04, x) * ss(0.012, 0.026, z);
+  return { full: Math.max(tash, soul, chin) * front, jaw };
 }
-function scalpAt(x, y, z) { x = Math.abs(x); const front = 0.066 - 9 * x * x, temple = mix(front, 0.012, ss(0.062, 0.03, z)), line = z > 0.03 ? temple : mix(-0.018, 0.012, ss(-0.012, 0.03, z)), neck = mix(line, -0.052, ss(0.0, -0.05, z)), burn = z > 0.004 && z < 0.026 && x > 0.06 ? ss(-0.035, -0.012, y) * 0.8 : 0; return Math.max(burn, ss(neck - 0.004, neck + (z > 0.03 ? 0.006 : 0.03), y)); }
-const topAt = (x, y, z) => ss(0.05, 0.062, y - 2.2 * x * x + 0.05 * Math.min(0, z + 0.03)) * scalpAt(x, y, z);
+function scalpAt(x, y, z) { x = Math.abs(x); const front = 0.064 - 7 * x * x, temple = mix(front, 0.016, ss(0.064, 0.034, z)), line = z > 0.034 ? temple : mix(-0.02, 0.016, ss(-0.01, 0.034, z)), neck = mix(line, -0.06, ss(0.0, -0.05, z)), burn = z > 0.004 && z < 0.028 && x > 0.06 ? ss(-0.036, -0.016, y) : 0; return Math.max(burn, ss(neck - 0.004, neck + (z > 0.03 ? 0.006 : 0.016), y)); }
+const topAt = (x, y, z) => ss(0.03, 0.052, y - 1.2 * x * x + 0.12 * Math.min(0, z + 0.02)) * scalpAt(x, y, z);
 
 let H = null; // head surface: geometry, a sampler and a radius table for combing hair over it
 const C = V(0, 0.018, 0.006), TA = 96, TB = 64;
 function head(light) {
   if (H) return H; const s = subdivide(D.headP, D.headF), g = mesh(s.P, s.F), P = s.P, n = P.length / 3, mask = new Float32Array(n * 3), idx = new Uint8Array(n * 4), wt = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], b = beardAt(x, y, z), k = ss(-0.165, -0.105, y + 0.4 * Math.max(0, z - 0.03)); mask.set([Math.max(b.full * 0.8, b.jaw * 0.5), scalpAt(x, y, z), 0], i * 3); idx.set([0, 1, 0, 0], i * 4); wt.set([1 - k, k, 0, 0], i * 4); }
+  for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], b = beardAt(x, y, z), k = ss(-0.165, -0.105, y + 0.4 * Math.max(0, z - 0.03)); mask.set([Math.max(b.full * 0.6, b.jaw * 0.2), scalpAt(x, y, z), 0], i * 3); idx.set([0, 1, 0, 0], i * 4); wt.set([1 - k, k, 0, 0], i * 4); }
   g.setAttribute("rest", g.attributes.position); g.setAttribute("mask", new THREE.BufferAttribute(mask, 3)); g.setAttribute("skinIndex", new THREE.BufferAttribute(idx, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(wt, 4));
   const I = g.index.array, N = g.attributes.normal.array, tri = [], area = [], a = V(), b = V(), c = V(); for (let i = 0; i < I.length; i += 3) { a.fromArray(P, I[i] * 3); b.fromArray(P, I[i + 1] * 3); c.fromArray(P, I[i + 2] * 3); area.push(b.sub(a).cross(c.sub(a)).length() / 2); tri.push(i); }
   const R = new Float32Array(TA * TB); for (let i = 0; i < n; i++) { a.fromArray(P, i * 3).sub(C); const r = a.length(), u = Math.floor(((Math.atan2(a.x, a.z) / Math.PI + 1) / 2) * TA) % TA, v = Math.min(TB - 1, Math.floor((Math.acos(clamp(a.y / r, -1, 1)) / Math.PI) * TB)); R[v * TA + u] = Math.max(R[v * TA + u], r); }
@@ -75,19 +75,25 @@ function strands() {
 }
 function groom(light) {
   const h = head(), k = light ? 0.8 : 1, fat = light ? 1.2 : 1, top = strands(), short = strands(), jit = (a) => (rnd() - 0.5) * a;
-  // Top: straight, lifted at the front, swept back and over to his left
-  for (const { p, n } of h.roots(7600 * k, topAt)) {
-    const front = ss(0.0, 0.085, p.z), len = mix(0.044, 0.078, front) * (0.8 + rnd() * 0.35), lift = mix(0.011, 0.03, front) * (0.86 + rnd() * 0.22) * (1 - 0.75 * ss(0.022, 0.07, Math.abs(p.x))), d = p.clone().sub(C), base = d.length(); d.normalize(); const pts = [p.clone().addScaledVector(n, -0.001)], M = light ? 5 : 7, clump = Math.sin(p.x * 210 + Math.sin(p.z * 90) * 1.5) * 0.13 + Math.sin(p.x * 470 + p.z * 130) * 0.05, flow = V(mix(0.4, 1.0, front) + clump + jit(0.08), 0, -1 + jit(0.08));
-    const c = d.clone(); for (let i = 1; i <= M; i++) { const f = i / M, T = flow.clone().addScaledVector(c, -flow.dot(c)).normalize(); c.addScaledVector(T, (len / M / base) * (front > 0.5 && i < 3 ? 0.45 : 1)).normalize(); const r = Math.max(h.radius(c), 0) + lift * Math.sin(Math.min(1, f * 1.35) * Math.PI * 0.6) * (1 - 0.3 * f) + 0.0012; pts.push(C.clone().addScaledVector(c, r)); }
-    top.add(pts, d.clone().add(V(0, 0.25, 0)).normalize(), 0.00072 * fat * (0.8 + rnd() * 0.5), 0.82 + rnd() * 0.36 + clump * 0.8);
+  // Top: thick and tousled. Hairs belong to locks; each lock runs out from the crown in loose waves, and the front ones drop over the forehead.
+  const crown = V(-0.018, 0.1, -0.045).normalize(), locks = h.roots(light ? 230 : 300, topAt).map(({ p }) => {
+    const d = p.clone().sub(C), base = d.length(); d.normalize(); const front = ss(0.015, 0.075, p.z), side = ss(0.035, 0.07, Math.abs(p.x)), M = light ? 7 : 9, len = mix(mix(0.054, 0.053, front), 0.034, side) * (0.8 + rnd() * 0.45), lift = mix(mix(0.026, 0.038, front), 0.009, side) * (0.75 + rnd() * 0.5), turn = jit(1.5), wave = 0.0075 * (0.6 + rnd() * 0.8) * (1 - 0.4 * side), beat = 8.5 + rnd() * 4, start = rnd() * 6.28;
+    const flow = d.clone().sub(crown); flow.addScaledVector(d, -flow.dot(d)).normalize(); flow.add(V(1.05 * front, 0.1 * front, 0.1 * front)).applyAxisAngle(d, turn); const c = d.clone(), pts = [];
+    for (let i = 0; i <= M; i++) { const f = i / M, T = flow.clone().addScaledVector(c, -flow.dot(c)).normalize(), across = T.clone().cross(c), up = lift * Math.sin(Math.min(1, 0.12 + f * 1.15) * Math.PI * 0.72) * (1 - 0.3 * f * f) + 0.006 * Math.cos(start + beat * f) * f * (1 - 0.6 * side); if (i) c.addScaledVector(T, len / M / base).normalize(); pts.push(C.clone().addScaledVector(c, h.radius(c) + Math.max(0.0015, up)).addScaledVector(across, wave * Math.sin(start + beat * f) * ss(0, 0.35, f))); }
+    return { p, pts, tone: 0.8 + rnd() * 0.4 }; });
+  for (const { p, n } of h.roots(11500 * k, topAt)) {
+    let own = locks[0], best = 1; for (const l of locks) { const q = l.p.distanceToSquared(p) * (1 + 0.0); if (q < best) { best = q; own = l; } } const off = p.clone().sub(own.p), pinch = 0.3 + rnd() * 0.4, stray = rnd() < 0.06 ? 0.012 : 0.0045, drift = V(jit(stray), jit(stray), jit(stray)), size = 0.86 + rnd() * 0.2;
+    const pts = own.pts.map((q, i) => { const f = i / (own.pts.length - 1), at = own.pts[0].clone().lerp(q, 1).sub(own.pts[0]).multiplyScalar(size); return p.clone().addScaledVector(n, -0.001 * (1 - f)).add(at).addScaledVector(off, -pinch * ss(0.1, 1, f)).addScaledVector(drift, f); });
+    top.add(pts, p.clone().sub(C).normalize().add(V(0, 0.2, 0)).normalize(), 0.00066 * fat * (0.8 + rnd() * 0.5), own.tone * (0.85 + rnd() * 0.3));
   }
   const fuzz = (count, density, dir, len, w, tone = 1, flat = 0.75) => { for (const { p, n } of h.roots(count * k, density)) { const f = dir(p); f.addScaledVector(n, -f.dot(n)).normalize(); f.x += jit(0.5); f.y += jit(0.5); f.z += jit(0.5); const l = len(p) * (0.7 + rnd() * 0.6), a = p.clone().addScaledVector(n, l * (1 - flat) * 0.75).addScaledVector(f, l * 0.5), b = p.clone().addScaledVector(n, l * (1 - flat)).addScaledVector(f, l); short.add([p.clone().addScaledVector(n, -0.0004), a, b], n, w * fat, tone * (0.8 + rnd() * 0.4)); } };
-  fuzz(15000, (x, y, z) => scalpAt(x, y, z) * (0.35 + 0.65 * ss(-0.02, 0.05, y)) * (1 - 0.8 * topAt(x, y, z)), (p) => V(0, -0.7, -0.7), (p) => mix(0.0022, 0.011, ss(-0.01, 0.062, p.y)), 0.00026);
-  fuzz(6400, (x, y, z) => beardAt(x, y, z).full, (p) => V(p.x * 14, -1, 0.1), (p) => (p.y < -0.108 ? 0.0072 : 0.0054), 0.00025, 1, 0.8);
-  fuzz(4200, (x, y, z) => beardAt(x, y, z).jaw, (p) => V(0, -0.8, 0.5), () => 0.003, 0.0002, 1, 0.8);
+  { const at = C.clone().addScaledVector(crown, h.radius(crown)); fuzz(2600, (x, y, z) => (y > 0.03 ? 1 - ss(0.016, 0.036, Math.hypot(x - at.x, y - at.y, z - at.z)) : 0), () => V(0.7, 0, -0.7), () => 0.017, 0.0005, 0.9, 0.62); } // cover the crown, where the locks part
+  fuzz(17000, (x, y, z) => scalpAt(x, y, z) * (0.6 + 0.4 * ss(-0.02, 0.03, y)) * (1 - 0.75 * topAt(x, y, z)), (p) => V(0, -0.8, -0.6), (p) => mix(0.005, 0.017, ss(-0.03, 0.045, p.y)), 0.00032, 1, 0.68);
+  fuzz(5200, (x, y, z) => beardAt(x, y, z).full, (p) => V(p.x * (p.y > -0.09 ? 40 : 8), -1, 0.1), (p) => (p.y < -0.1 ? 0.004 : 0.0042), 0.00017, 1, 0.9);
+  fuzz(1500, (x, y, z) => beardAt(x, y, z).jaw, (p) => V(0, -0.8, 0.5), () => 0.0022, 0.00015, 1, 0.8);
   // Brows, hair by hair along an arch
-  const browY = (x) => 0.0072 + 0.0046 * ss(0.012, 0.04, x) - 0.0062 * ss(0.038, 0.056, x), brow = (x, y, z) => { x = Math.abs(x); const half = mix(0.0029, 0.0009, ss(0.026, 0.055, x)); return z > 0.06 ? ss(0.0115, 0.0155, x) * (1 - ss(0.052, 0.057, x)) * (1 - ss(half * 0.75, half * 1.3, Math.abs(y - browY(x)))) : 0; };
-  fuzz(1300, brow, (p) => { const x = Math.abs(p.x); return V(Math.sign(p.x), mix(0.9, -0.35, ss(0.014, 0.05, x)), 0); }, () => 0.0058, 0.00024, 1, 0.9);
+  const browY = (x) => 0.0072 + 0.0034 * ss(0.012, 0.038, x) - 0.0056 * ss(0.036, 0.058, x), brow = (x, y, z) => { x = Math.abs(x); const half = mix(0.003, 0.0012, ss(0.03, 0.057, x)); return z > 0.06 ? ss(0.0105, 0.0145, x) * (1 - ss(0.054, 0.059, x)) * (1 - ss(half * 0.75, half * 1.3, Math.abs(y - browY(x)))) : 0; };
+  fuzz(1900, brow, (p) => { const x = Math.abs(p.x); return V(Math.sign(p.x), mix(0.9, -0.35, ss(0.014, 0.05, x)), 0); }, () => 0.0058, 0.00024, 1, 0.9);
   for (let i = 0; i < D.lash.length; i += 12) { const q = [0, 3, 6, 9].map((o) => V().fromArray(D.lash, i + o)); for (let j = 0; j < 3; j++) { const u = (j + rnd()) / 3, a = q[0].clone().lerp(q[1], u), b = q[2].clone().lerp(q[3], u); short.add([a, a.clone().lerp(b, 0.55), b], V(0, 0.3, 1).normalize(), 0.00022, 0.5); } }
   return { top: top.build(), short: short.build() };
 }
@@ -96,12 +102,12 @@ function iris() { return tex(1024, 512, (c, w, h) => { // v = 0 at the pupil
 const jitter = (a) => (rnd() - 0.5) * a;
 
 export const skinPaint = (m) => painted(m, "skin", `
-    float lip = 1.0 - smoothstep(0.80, 1.06, length(vec2(x / 0.0272, (r.y - (${MOUTH})) / (r.y > ${MOUTH} ? 0.0088 + 0.0012 * smoothstep(0.0, 0.006, x) : 0.0108)))); lip *= step(0.075, r.z);
+    float lv = r.y - (${MOUTH} + 5.6 * x * x), taper = sqrt(max(0.0, 1.0 - pow(x / 0.0325, 2.0))), lip = (lv > 0.0 ? 1.0 - smoothstep(0.75, 1.05, lv / (0.0085 * taper + 0.0004)) : 1.0 - smoothstep(0.75, 1.05, -lv / (0.0098 * taper + 0.0004))) * step(x, 0.0325) * step(0.075, r.z);
     float cheek = exp(-pow(length(vec3(x - 0.047, r.y + 0.046, r.z - 0.09)) / 0.024, 2.0)), nose = exp(-pow(length(vec3(x, r.y + 0.05, r.z - 0.138)) / 0.018, 2.0)), ear = smoothstep(0.074, 0.082, x), sock = exp(-pow(length(vec3(x - 0.03, (r.y + 0.012) * 1.2, r.z - 0.1)) / 0.0185, 2.0));
     diffuseColor.rgb *= 0.93 + 0.14 * vn(r * 60.0) + 0.05 * (vn(r * 700.0) - 0.5); diffuseColor.rgb *= mix(vec3(1.0), vec3(1.10, 0.86, 0.80), clamp(cheek * 0.45 + nose * 0.5 + ear * 0.5, 0.0, 1.0)); diffuseColor.rgb *= 1.0 - 0.24 * sock;
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.135, 0.10), lip * 0.72); diffuseColor.rgb *= 1.0 - 0.45 * smoothstep(0.0016, 0.0, abs(r.y - (${MOUTH}))) * step(x, 0.026) * step(0.08, r.z);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.17, 0.135), lip * 0.6); diffuseColor.rgb *= 1.0 - 0.45 * smoothstep(0.0014, 0.0, abs(lv)) * step(x, 0.032) * step(0.08, r.z);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), 1.0 - smoothstep(-0.002, 0.002, r.y + mix(0.143, 0.160, smoothstep(0.03, 0.07, r.z))));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.030, 0.020, 0.016), clamp(vMask.x * 0.86 + vMask.y * 0.92, 0.0, 0.93));`, `
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.030, 0.020, 0.016), clamp(vMask.x * 0.92 + vMask.y, 0.0, 0.98));`, `
     h = 0.00013 * vn(r * 1100.0) + 0.00014 * vn(r * 320.0);`);
 export const suitPaint = (m, J, crew) => painted(m, crew ? "crewsuit" : "suit", `
     float arm = smoothstep(0.0, 0.02, dot(vec2(x - ${J.shoulder.x.toFixed(4)}, r.y - ${J.shoulder.y.toFixed(4)}), vec2(0.658, -0.753))) * step(0.9, r.y) * step(0.17, x);
