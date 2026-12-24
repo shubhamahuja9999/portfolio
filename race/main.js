@@ -358,8 +358,8 @@ function frame(now) {
   // Travel: a soft spring towards where the visitor scrolled, with a speed limit so a hard flick never skips a scene.
   // Driving by key: pulls away gently, cruises slowly, and slows again while there is something to read.
   if (held && !launch.active) {
-    const cruise = $("#copy").querySelector(".card, .job, .certs, .skills") ? 0.17 : 0.3; // screens a second
-    drive += (held * cruise - drive) * Math.min(1, dt * 2.2); goal = Math.max(0, Math.min(1, Math.max(w - 0.2 / LENGTH, Math.min(w + 0.2 / LENGTH, goal + (drive * dt) / LENGTH))));
+    const cruise = $("#copy").querySelector(".card, .job, .certs, .skills") ? 0.36 : 0.62; // screens a second
+    drive += (held * cruise - drive) * Math.min(1, dt * 3.5); goal = Math.max(0, Math.min(1, Math.max(w - 0.4 / LENGTH, Math.min(w + 0.4 / LENGTH, goal + (drive * dt) / LENGTH))));
     scrollTo(0, goal * (document.documentElement.scrollHeight - innerHeight)); dirty = true;
   } else drive = 0;
   const far = Math.abs(goal - w) * LENGTH; if (calm) w = goal;

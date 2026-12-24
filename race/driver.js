@@ -7,6 +7,7 @@ import { loft, helmetTex } from "./car.js";
 import { staged } from "./stage.js";
 import { RED, BONE, INK, markTex, numTex, textTex, tex } from "./decals.js";
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2;
+const ss01 = (t) => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
 let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 const M = () => ({
@@ -15,7 +16,8 @@ const M = () => ({
   black: new THREE.MeshStandardMaterial({ color: "#101114", roughness: 0.7 }), glove: new THREE.MeshStandardMaterial({ color: "#17181c", roughness: 0.75 }),
   bone: new THREE.MeshStandardMaterial({ color: "#a9a59c", roughness: 0.8, envMapIntensity: 0.5 }),
   skin: new THREE.MeshPhysicalMaterial({ color: "#b97a50", roughness: 0.52, sheen: 0.5, sheenRoughness: 0.4, sheenColor: new THREE.Color("#ff9d78") }),
-  hair: new THREE.MeshStandardMaterial({ color: "#0e0b0a", roughness: 0.62 }), beard: trimmed(new THREE.MeshStandardMaterial({ color: "#120d0b", roughness: 0.9 }), `float sd = abs(q.x), fr = smoothstep(0.42, 0.62, q.z); float line = mix(-0.33 + (0.85 - max(0.0, q.z)) * 0.42, -0.31 + 0.36 * max(0.0, sd - 0.3), fr); line = min(0.1, line) + 0.008 * sin(q.x * 90.0) * sin(q.y * 70.0 + q.x * 40.0); float mouth = pow(q.x / 0.3, 2.0) + pow((q.y + 0.462) / 0.082, 2.0); if (q.z < -0.12 || q.y > line || (mouth < 1.0 && q.z > 0.4)) discard;`),
+  mouth: new THREE.MeshStandardMaterial({ color: "#8f4f3b", roughness: 0.55 }), scalp: scalp(),
+  hair: new THREE.MeshPhysicalMaterial({ color: "#15100d", roughness: 0.42, sheen: 0.5, sheenRoughness: 0.35, sheenColor: new THREE.Color("#7a5a44"), side: THREE.DoubleSide }), beard: beard(),
   white: new THREE.MeshPhysicalMaterial({ color: "#f3f1ec", roughness: 0.18, clearcoat: 1 }), iris: new THREE.MeshPhysicalMaterial({ color: "#2a1509", roughness: 0.1, clearcoat: 1 }), lip: new THREE.MeshStandardMaterial({ color: "#3a0f0c", roughness: 0.6 }),
 });
 
@@ -23,6 +25,40 @@ const M = () => ({
 const trimmed = (m, keep) => { m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 unit; varying vec3 vUnit;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvUnit = unit;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vUnit;").replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n{ vec3 q = normalize(vUnit); ${keep} }`); }; m.customProgramCacheKey = () => keep; return m; };
 const withUnit = (g) => { g.setAttribute("unit", g.attributes.position.clone()); return g; };
 const APERTURE = "float lo = atan(q.x, -q.z), la = asin(q.y); if (pow(abs(lo) / 1.1, 5.0) + pow(abs(la - 0.02) / 0.32, 5.0) < 1.0 || la < -1.02) discard;";
+
+/** Italian-style beard: moustache joined to a chin beard, clean cheeks, and a short line along the jaw. Painted softly on a skin-tight shell. */
+function beard() {
+  const m = new THREE.MeshStandardMaterial({ color: "#1a120e", roughness: 0.95, transparent: true, depthWrite: false });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 unit; varying vec3 vUnit;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvUnit = unit;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vUnit;
+      float inside(float v, float lo, float hi, float e) { return smoothstep(lo - e, lo + e, v) * (1.0 - smoothstep(hi - e, hi + e, v)); }`).replace("#include <color_fragment>", `#include <color_fragment>
+      { vec3 q = normalize(vUnit); float x = abs(q.x), front = smoothstep(0.30, 0.42, q.z);
+        float e = length(vec2(q.x / 0.375, (q.y + 0.475) / (q.y > -0.475 ? 0.178 : 0.25))), ring = inside(e, 0.70 + 0.10 * smoothstep(0.1, 0.3, x), 1.03, 0.035);
+        float tash = ring * step(-0.475, q.y) * (0.82 + 0.18 * smoothstep(0.0, 0.05, x)), join = ring * step(q.y, -0.475);
+        float chin = (1.0 - smoothstep(-0.625, -0.585, q.y + 0.05 * x)) * (1.0 - smoothstep(0.86, 1.04, length(vec2(q.x / 0.46, (q.y + 0.74) / 0.30))));
+        float patchy = inside(q.y, -0.66, -0.575, 0.014) * (1.0 - smoothstep(0.05, 0.085, x));
+        float top = mix(-0.60, -0.02, pow(1.0 - clamp(q.z / 0.80, 0.0, 1.0), 1.5)), jaw = inside(q.y, top - 0.27, top, 0.03) * smoothstep(0.36, 0.46, x) * smoothstep(-0.10, 0.02, q.z);
+        float grain = fract(sin(dot(floor(q * vec3(190.0, 70.0, 190.0)), vec3(12.98, 78.23, 37.72))) * 43758.5);
+        float a = max(max(tash, chin) * 0.97, max(join, patchy) * 0.92) * front; a = max(a, jaw * mix(0.4, 0.8, smoothstep(0.1, 0.6, q.z)));
+        diffuseColor.a *= clamp(a * (0.80 + 0.28 * grain), 0.0, 1.0); if (diffuseColor.a < 0.01) discard; }`);
+  };
+  m.customProgramCacheKey = () => "italian-beard"; return m;
+}
+
+/** Close-cut hair painted on the scalp: a clean hairline at the front, fading out round the ears and neck. */
+function scalp() {
+  const m = new THREE.MeshStandardMaterial({ color: "#15100d", roughness: 0.88, transparent: true, depthWrite: false });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 unit; varying vec3 vUnit;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvUnit = unit;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vUnit;").replace("#include <color_fragment>", `#include <color_fragment>
+      { vec3 q = normalize(vUnit); float brow = 0.62 - 0.05 * abs(q.x), side = mix(-0.14, brow, smoothstep(0.02, 0.40, q.z)), line = q.z > 0.02 ? side : mix(-0.14, -0.46, smoothstep(0.0, 0.35, -q.z));
+        float soft = q.z > 0.30 ? 0.045 : mix(0.42, 0.10, smoothstep(0.02, 0.30, q.z)), grain = fract(sin(dot(floor(q * vec3(170.0, 90.0, 170.0)), vec3(12.98, 78.23, 37.72))) * 43758.5);
+        diffuseColor.a *= clamp(smoothstep(line, line + soft, q.y) * (0.95 + 0.1 * grain), 0.0, 1.0); if (diffuseColor.a < 0.01) discard; }`);
+  };
+  m.customProgramCacheKey = () => "scalp"; return m;
+}
 
 /** A sleeve or trouser leg that bends smoothly through its joint. */
 class Limb {
@@ -80,27 +116,37 @@ export function openHelmet() {
 
 function face(m) {
   const g = new THREE.Group(), add = (geo, mat, p = g) => { const o = new THREE.Mesh(geo, mat); o.castShadow = o.receiveShadow = true; p.add(o); return o; };
-  const shape = (p, r = 1) => { const y = p.y, low = Math.max(0, -y - 0.1), jaw = 1 - 0.3 * low ** 1.3; const x = p.x * 0.118 * jaw, z = p.z * (p.z > 0 ? 0.122 - 0.012 * Math.max(0, y) : 0.132) * (1 - 0.12 * low) + (y < -0.45 && p.z > 0 ? 0.014 * (-y - 0.45) * p.z : 0); return V(x * r, y * 0.152 * (r * 0.5 + 0.5), z * r); };
+  const near = (v, c, w) => Math.exp(-(((v - c) / w) ** 2));
+  const shape = (p, r = 1) => { const y = p.y, f = Math.max(0, p.z + 0.25) / 1.25, wide = 0.1105 * (1 + 0.19 * near(y, -0.6, 0.27) * f + 0.03 * near(y, -0.12, 0.2) * f - 0.035 * near(y, 0.36, 0.2)), low = Math.max(0, -y - 0.1);
+    const z = p.z * (p.z > 0 ? 0.122 - 0.012 * Math.max(0, y) : 0.129 - 0.02 * low) * (p.z > 0 ? 1 - 0.09 * low : 1) + (p.z > 0 ? 0.016 * near(y, -0.86, 0.24) * p.z : 0); return V(p.x * wide * r, y * 0.157 * (r * 0.5 + 0.5), z * r); };
+  /** A strand or brow: thick in the middle, tapering at both ends. */
+  const taper = (pts, w, flat = 0.55, ring = 8) => loft(pts.map((q, i) => { const t = i / (pts.length - 1), T = pts[Math.min(pts.length - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize(), up = q.clone().normalize(), side = T.clone().cross(up).normalize(), u2 = side.clone().cross(T), k = w * Math.max(0.06, Math.sin(Math.min(1, 0.12 + t * 0.95) * Math.PI) ** 0.6); return Array.from({ length: ring }, (_, j) => { const a = (j / ring) * TAU; return q.clone().addScaledVector(side, Math.cos(a) * k).addScaledVector(u2, Math.sin(a) * k * flat); }); }));
+  /** How far forward the face is at this point, so features sit on it. */
+  const surf = (x, y) => { const uy = y / 0.157, ux = x / 0.118; return shape(V(ux, uy, Math.sqrt(Math.max(0, 1 - uy * uy - ux * ux)))).z; };
   const ball = (w, h, r) => { const s = new THREE.SphereGeometry(1, w, h), P = s.attributes.position; for (let i = 0; i < P.count; i++) { const q = shape(V(P.getX(i), P.getY(i), P.getZ(i)), r); P.setXYZ(i, q.x, q.y, q.z); } s.computeVertexNormals(); return s; };
   add(ball(56, 40, 1), m.skin);
-  // Beard: a second, slightly larger skin kept only around the jaw, chin and upper lip
-  { const s = new THREE.SphereGeometry(1, 120, 90), P = s.attributes.position, I = s.index.array; withUnit(s); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = shape(V(x, y, z), 1.05 + 0.02 * Math.max(0, -y) + 0.006 * rnd()); P.setXYZ(i, q.x, q.y, q.z); } s.computeVertexNormals(); const o = add(s, m.beard); o.material.side = THREE.DoubleSide; }
+  // Beard: a skin-tight shell, a little fuller at the chin and upper lip; the material decides where hair grows
+  { const s = new THREE.SphereGeometry(1, 120, 90), P = s.attributes.position; withUnit(s); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), f = Math.max(0, z - 0.4), q = shape(V(x, y, z), 1.014 + 0.05 * f * Math.max(0, -y - 0.5) + 0.018 * f * Math.exp(-(((y + 0.35) / 0.07) ** 2))); P.setXYZ(i, q.x, q.y, q.z); } s.computeVertexNormals(); const o = add(s, m.beard); o.castShadow = false; o.renderOrder = 1; }
   // Mouth: an easy smile
-  { const smile = new THREE.Shape(); smile.moveTo(-0.031, 0.006); smile.quadraticCurveTo(0, -0.003, 0.031, 0.006); smile.quadraticCurveTo(0, -0.026, -0.031, 0.006); const curve = (geo, z) => { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, z - P.getX(i) ** 2 * 5); geo.computeVertexNormals(); return geo; }; add(curve(new THREE.ShapeGeometry(smile, 16).translate(0, -0.066, 0), 0.1155), m.lip); add(curve(new THREE.ShapeGeometry(smile, 16).scale(0.86, 0.62, 1).translate(0, -0.0655, 0), 0.1172), m.white); }
+  { const smile = new THREE.Shape(); smile.moveTo(-0.031, 0.006); smile.quadraticCurveTo(0, -0.003, 0.031, 0.006); smile.quadraticCurveTo(0, -0.026, -0.031, 0.006); const curve = (geo, z) => { const P = geo.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, surf(P.getX(i), P.getY(i)) + z); geo.computeVertexNormals(); return geo; }; add(curve(new THREE.ShapeGeometry(smile, 24).translate(0, -0.066, 0), 0.0022), m.lip); add(curve(new THREE.ShapeGeometry(smile, 24).scale(0.86, 0.62, 1).translate(0, -0.0655, 0), 0.0034), m.white); }
+  { const c = new THREE.CatmullRomCurve3([-0.021, -0.011, 0, 0.011, 0.021].map((x) => { const y = -0.0845 + (x / 0.021) ** 2 * 0.0065; return V(x, y, surf(x, y) + 0.0015); })); add(taper(c.getPoints(14), 0.0052, 0.7), m.mouth); }
   // Nose and ears
-  add(new THREE.SphereGeometry(1, 24, 18).scale(0.0175, 0.016, 0.02).translate(0, -0.021, 0.126), m.skin); add(new THREE.CapsuleGeometry(0.0105, 0.04, 8, 14).rotateX(-0.32).translate(0, 0.008, 0.117), m.skin); for (const s of [-1, 1]) add(new THREE.SphereGeometry(1, 14, 10).scale(0.0095, 0.0085, 0.0115).translate(s * 0.0145, -0.025, 0.12), m.skin);
-  for (const s of [-1, 1]) { const e = new THREE.SphereGeometry(1, 22, 16); e.scale(0.012, 0.031, 0.021); e.rotateY(s * 0.35); e.translate(s * 0.119, 0, -0.004); add(e, m.skin); }
+  { const st = [[0.05, 0.0085, 0.001], [0.03, 0.0075, 0.006], [0.008, 0.0085, 0.013], [-0.012, 0.0118, 0.021], [-0.024, 0.0135, 0.0245], [-0.033, 0.0125, 0.021], [-0.039, 0.008, 0.01], [-0.041, 0.003, 0.002]], rings = st.map(([y, w, d]) => Array.from({ length: 22 }, (_, j) => { const a = -(j / 22) * TAU, c = Math.cos(a), q = Math.sin(a); return V(c * w, y, 0.112 + (q > 0 ? q * d + 0.004 : q * 0.014)); })).reverse(); add(loft(rings), m.skin); for (const s of [-1, 1]) add(new THREE.SphereGeometry(1, 18, 14).scale(0.0092, 0.0088, 0.0125).translate(s * 0.0128, -0.029, 0.117), m.skin); }
+  for (const s of [-1, 1]) { const e = new THREE.SphereGeometry(1, 22, 16); e.scale(0.012, 0.031, 0.021); e.rotateY(s * 0.35); e.translate(s * 0.113, 0.002, -0.006); add(e, m.skin); const rim = new THREE.TorusGeometry(0.0175, 0.0036, 8, 26).scale(0.8, 1.35, 1); rim.rotateY(s * (Math.PI / 2 - 0.3)); rim.translate(s * 0.1235, 0.004, -0.002); add(rim, m.skin); }
   // Eyes, lids and brows
   const eyes = []; for (const s of [-1, 1]) {
     const e = new THREE.Group(); e.position.set(s * 0.043, 0.021, 0.0965); g.add(e); add(new THREE.SphereGeometry(0.0205, 28, 20), m.white, e);
     const look = new THREE.Group(); e.add(look); add(new THREE.SphereGeometry(0.0208, 24, 16, 0, TAU, 0, 0.5).rotateX(Math.PI / 2), m.iris, look); add(new THREE.SphereGeometry(0.0024, 8, 6).translate(-0.004, 0.006, 0.0202), new THREE.MeshBasicMaterial({ color: "#ffffff" }), look); eyes.push(look);
     add(new THREE.SphereGeometry(0.0222, 28, 14, 0, TAU, 0, 1.16).rotateX(0.18), m.skin, e); add(new THREE.SphereGeometry(0.022, 28, 10, 0, TAU, 2.28, 0.86), m.skin, e);
-    const brow = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(s * 0.0165, 0.051, 0.121), V(s * 0.04, 0.0595, 0.114), V(s * 0.069, 0.052, 0.0945)]), 20, 0.0066, 8); add(brow, m.hair);
+    const arch = new THREE.CatmullRomCurve3([V(s * 0.017, 0.0505, 0.1215), V(s * 0.038, 0.0585, 0.1165), V(s * 0.058, 0.057, 0.105), V(s * 0.072, 0.0495, 0.0925)]); add(taper(arch.getPoints(16), 0.0068, 0.5), m.hair);
   }
-  // Curly hair: a cap plus a few hundred small curls
-  const hair = new THREE.Group(); hair.position.y = 0.02; g.add(hair); { const s = new THREE.SphereGeometry(1, 48, 32), P = s.attributes.position, I = s.index.array, keep = []; for (let i = 0; i < I.length; i += 3) { const y = (P.getY(I[i]) + P.getY(I[i + 1]) + P.getY(I[i + 2])) / 3, z = (P.getZ(I[i]) + P.getZ(I[i + 1]) + P.getZ(I[i + 2])) / 3; if (y > (z > 0.35 ? 0.62 : z > 0 ? 0.62 - (0.35 - z) * 1.7 : -0.12)) keep.push(I[i], I[i + 1], I[i + 2]); } s.setIndex(keep); for (let i = 0; i < P.count; i++) { const q = shape(V(P.getX(i), P.getY(i), P.getZ(i)), 1.06); P.setXYZ(i, q.x, q.y - 0.02, q.z); } s.computeVertexNormals(); add(s, m.hair, hair); }
-  const list = [], q = new THREE.Quaternion(), E = new THREE.Euler(); for (let i = 0; i < 2600 && list.length < 560; i++) { const y = rnd() * 1.1 - 0.12, a = rnd() * TAU, r = Math.sqrt(Math.max(0, 1 - y * y)), z = Math.cos(a) * r, x = Math.sin(a) * r; if (y > 0.985 || y < (z > 0.3 ? 0.66 : z > 0 ? 0.62 - (0.3 - z) * 1.6 : -0.1)) continue; const top = Math.max(0, y - 0.35) / 0.65, p = shape(V(x, y, z), 1.07 + top * (0.1 + 0.13 * rnd())), k = 0.62 + top * 0.65 + rnd() * 0.25; p.y += top * 0.014 * rnd() - 0.012; q.setFromEuler(E.set(rnd() * 6, rnd() * 6, rnd() * 6)); list.push(new THREE.Matrix4().compose(p, q, V(k, k, k))); }
-  const curls = new THREE.InstancedMesh(new THREE.TorusGeometry(0.0135, 0.0072, 6, 11), m.hair, list.length); list.forEach((x, i) => curls.setMatrixAt(i, x)); curls.castShadow = true; hair.add(curls);
+  // Straight hair: close-cut sides, longer on top, brushed up off the forehead and over to one side
+  const hair = new THREE.Group(); hair.position.y = 0.02; g.add(hair); { const s = new THREE.SphereGeometry(1, 96, 64), P = s.attributes.position; withUnit(s); for (let i = 0; i < P.count; i++) { const y = P.getY(i), q = shape(V(P.getX(i), y, P.getZ(i)), 1.018 + 0.04 * ss01((y - 0.1) / 0.5)); P.setXYZ(i, q.x, q.y - 0.02, q.z); } s.computeVertexNormals(); const o = add(s, m.scalp, hair); o.castShadow = false; o.renderOrder = 1; }
+  const locks = [], lock = (x0, z0, len, lift, width) => { // one brushed strand of hair, following the head
+    const y0 = Math.sqrt(Math.max(0.02, 1 - x0 * x0 - z0 * z0)), p = V(x0, y0, z0), pts = [], n = 9; for (let i = 0; i <= n; i++) { const t = i / n, rise = 1.045 + lift * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.62) * (1 - 0.35 * t), q = shape(p.clone().normalize(), rise); q.y -= 0.016; pts.push(q); p.add(V(0.34 + 0.25 * (1 - t), 0, -1).multiplyScalar(len / n)); }
+    const N = pts.length, ring = 7, rings = []; for (let i = 0; i < N; i++) { const t = i / (N - 1), T = pts[Math.min(N - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize(), up = pts[i].clone().normalize(), side = T.clone().cross(up).normalize(), u2 = side.clone().cross(T), w = width * (0.75 + 0.5 * Math.sin(t * Math.PI)) * (t > 0.7 ? 1 - ((t - 0.7) / 0.3) ** 1.6 * 0.9 : 1); const r = []; for (let k = 0; k < ring; k++) { const a = (k / ring) * TAU; r.push(pts[i].clone().addScaledVector(side, Math.cos(a) * w).addScaledVector(u2, Math.sin(a) * w * 0.55)); } rings.push(r); } locks.push(loft(rings)); };
+  for (let row = 0; row < 9; row++) { const z = 0.775 - row * 0.137, half = row < 2 ? 0.52 : 0.6; for (let k = 0; k < 15; k++) { const x = -half + (k / 14) * half * 2 + (rnd() - 0.5) * 0.05, zz = z - Math.abs(x) ** 2 * (row < 3 ? 0.42 : 0) + (rnd() - 0.5) * 0.05; if (x * x + zz * zz > 0.8) continue; const front = Math.max(0, 1 - row / 4), edge = 1 - 0.55 * (Math.abs(x) / half) ** 2; lock(x, zz, 0.46 + rnd() * 0.16, (0.09 + 0.15 * front + 0.04 * rnd()) * edge, 0.0098 + rnd() * 0.0035); } }
+  { const o = add(mergeGeometries(locks), m.hair, hair); o.castShadow = true; }
   return { group: g, eyes, hair };
 }
 
