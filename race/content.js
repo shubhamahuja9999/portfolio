@@ -7,6 +7,12 @@ export const PROJECTS = {
   racemind: { n: 2, name: "RaceMind AI", what: "Trains AI drivers, then tests whether each change really makes them better.", facts: [["598.42", "baseline mean reward"], ["30", "fixed test tracks"], ["3", "experiments published"]], did: "Every experiment changes one thing and gets an automatic verdict. All three did worse than the baseline, and the write-up says so.", stack: "PPO, Stable-Baselines3, Gymnasium, PyTorch, Python", img: "racemind", live: "https://race-mind-ai-mrzw.vercel.app/", code: "https://github.com/shubhamahuja9999/RaceMind-AI" },
   anomaly: { n: 3, name: "Anomaly Detection Pipeline", what: "Watches live location data and raises an alert when something looks wrong. The demo protects endangered species.", facts: [["4 min", "to detect, down from 2 hours"], ["89%", "precision"], ["100K+", "events a day"]], did: "Spatial analysis layer plus a real-time dashboard with automatic alerts.", stack: "Python, GeoPandas, TypeScript", img: "anomaly", live: "https://anomalyy.vercel.app/", code: "https://github.com/shubhamahuja9999/anomaly-detection-pipeline" },
 };
+/** Fetch the pictures before anyone reaches them: projects first, then certificate previews. The list keeps them in memory. */
+const early = [];
+export function preloadPictures() {
+  const get = (src) => { const i = new Image(); i.decoding = "async"; i.src = src; early.push(i); return i.decode().catch(() => {}); };
+  return Promise.all(Object.values(PROJECTS).map((p) => get(`/projects/${p.img}.webp`))).then(() => { if (!navigator.connection?.saveData) Object.keys(CERTS).forEach((id) => get(`/certificates/${id}-small.webp`)); });
+}
 /** Small label above a heading, so every scene says what it belongs to. */
 export const inProject = (k, html) => `<p class="kind">Project ${PROJECTS[k].n} of 3: ${PROJECTS[k].name}</p>${html}`;
 export const projectCard = (k, note = "") => { const p = PROJECTS[k]; return `<article class="card"><div><p class="kind">Project ${p.n} of 3</p><h2>${p.name}</h2><p class="big">${p.what}</p>${facts(p.facts)}<p>${p.did}</p><p class="stack">${p.stack}</p><nav>${link("Open live demo", p.live)}${link("See the code", p.code)}</nav>${note}</div><a class="screen" href="${p.live}" target="_blank" rel="noopener"><img src="/projects/${p.img}.webp" alt="${p.name}, the running app" width="1280" height="800" /></a></article>`; };

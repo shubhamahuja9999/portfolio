@@ -8,7 +8,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { buildCar, ghostGeometry } from "./car.js";
 import { buildTrack } from "./track.js";
 import { at, ghosts, heroPose, trackXY, T_MAX, GHOST_END, FINISH } from "./path.js";
-import { inProject, projectCard, CERTS } from "./content.js";
+import { inProject, projectCard, preloadPictures, CERTS } from "./content.js";
 import { Launch } from "./launch.js";
 import { Sound, gearbox } from "./sound.js";
 import { addWall, addBoards, buildData, buildPit, buildPodium, lateTime, setFound, T_WALL, trophyAt, LATE_COPY, LATE_RADIO, LATE_CUES } from "./finale.js";
@@ -321,7 +321,7 @@ function draw(raw) {
     else if (m > 24) { good = 0; if (++slow > 1 && ratio > 0.6) { slow = 0; ratio = Math.max(0.6, ratio * 0.88); resize(); } }
     else if (m < 18 && (ratio < fullRatio || !bloom.enabled) && ++good > 14) { good = 0; if (!bloom.enabled) bloom.enabled = rush.enabled = true; else { ratio = Math.min(fullRatio, ratio * 1.15); resize(); } }
   }
-  if (frames === 2) { lamps.forEach((l) => l.classList.add("on")); setTimeout(() => $("#load").classList.add("done"), 250); }
+  if (frames === 2) { lamps.forEach((l) => l.classList.add("on")); setTimeout(() => $("#load").classList.add("done"), 250); preloadPictures(); }
 }
 addEventListener("pointermove", (e) => { if (!inGarage || toP(w) > -0.73 || e.pointerType === "touch") return; garage.setHead((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); dirty = true; }, { passive: true });
 $("#chapters").innerHTML = [...CHAPTERS.map(([n, g]) => [n, g - 1]), ["Race", 0.006], ["RaceMind AI", 0.71], ["Upthrust", 1.06], ["Bonami", 1.62], ["Anomaly Detection", 2.7], ["Skills", 3.1], ["Journey", 4.04], ["Certificates", 6.3], ["Contact", 7.6]].map(([n, x]) => `<button type="button" data-x="${x}">${n}</button>`).join("");
