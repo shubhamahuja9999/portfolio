@@ -50,7 +50,7 @@ export const LATE_COPY = [
 ];
 export const setFound = () => { LATE_COPY.find((c) => c[0] === 2.66)[2] = fault(true); };
 export const LATE_RADIO = [[1.28, 1.52, "Engineer", "Three agent teams on the wall. They already have your strategy."], [2.06, 2.2, "99", "Something's off at the rear."], [2.72, 2.95, "Engineer", "Found it. Rear left. Box, box."], [5.42, 5.68, "Engineer", "That's P1. You beat your own AI."], [5.7, 5.95, "99", "Next version will be faster."]];
-export const LATE_CUES = [[2.02, "alarm"], [2.1, "alarm"], [2.62, "ping"], [2.9, "clunk"], [3.862, "gun"], [3.905, "clunk"], [3.925, "whoosh"], [6.02, "cheer"], [7.05, "snap"]];
+export const LATE_CUES = [[2.62, "ping"], [3.862, "click"], [3.905, "click"], [6.02, "cheer"]]; // anomaly found, tyres on, car down, podium
 
 // --- Scene 7: added to the track, on the inside of the long straight
 export function addWall(scene, light) {

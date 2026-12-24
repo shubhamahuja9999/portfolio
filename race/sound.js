@@ -1,41 +1,44 @@
-// Every sound is generated here; there are no audio files. Works live and in an OfflineAudioContext for testing.
+// A small set of sounds, all generated here: a smooth engine, the start lights, a few soft clicks and the crowd at the finish.
+// Nothing hisses or hums in the background, and everything fades to silence when the visitor stops.
 const TOPS = [20, 30, 40, 51, 63, 75, 87, 101]; // top speed of each gear, m/s
 export function gearbox(v) { let g = TOPS.findIndex((t) => v < t); if (g < 0) g = 7; return { gear: g + 1, rpm: Math.max(4300, (v / TOPS[g]) * 12200) }; }
 
 export class Sound {
   constructor(ctx) {
-    const c = (this.c = ctx), G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }; this.G = G;
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.18; comp.connect(c.destination); this.out = comp;
-    this.master = G(0, comp); this.muffle = c.createBiquadFilter(); this.muffle.type = "lowpass"; this.muffle.frequency.value = 18000; this.muffle.connect(this.master); this.radioBus = G(0.8, this.master);
-    const len = c.sampleRate * 2, b = (this.noiseBuf = c.createBuffer(1, len, c.sampleRate)), d = b.getChannelData(0); let s = 1; for (let i = 0; i < len; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; }
-    this.noise = c.createBufferSource(); this.noise.buffer = b; this.noise.loop = true; this.noise.start();
+    const c = (this.c = ctx), G = (v, to) => { const g = c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, F = (type, f, q, to) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; if (to) x.connect(to); return x; }; this.G = G; this.F = F;
+    const guard = c.createDynamicsCompressor(); guard.threshold.value = -14; guard.knee.value = 18; guard.ratio.value = 4; guard.attack.value = 0.01; guard.release.value = 0.25; guard.connect(c.destination); this.out = guard;
+    this.master = G(0, guard); this.muffle = F("lowpass", 7000, 0.5, this.master);
+    // A short, dark room so that sounds have space round them
+    const n = Math.floor(c.sampleRate * 1.1), ir = c.createBuffer(2, n, c.sampleRate); let s = 1; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let low = 0; for (let i = 0; i < n; i++) { const t = i / n; low += (rnd() - low) * (0.3 - 0.24 * t); d[i] = low * (1 - t) ** 3; } }
+    const room = c.createConvolver(); room.buffer = ir; room.connect(G(0.4, this.muffle)); this.send = G(0.3, room);
+    const len = c.sampleRate * 4; this.air = c.createBuffer(1, len, c.sampleRate); { const d = this.air.getChannelData(0); for (let i = 0; i < len; i++) d[i] = rnd(); }
 
-    // Engine: a V6 fires three times per turn, so the main note is rpm / 20. Half and odd multiples give it the rasp.
-    this.pre = G(0.34); const shape = c.createWaveShaper(), k = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = (i / 511.5) - 1; k[i] = Math.tanh(x * 2.6) * 0.8; } shape.curve = k; shape.oversample = "2x";
-    this.tone = c.createBiquadFilter(); this.tone.type = "lowpass"; this.tone.Q.value = 0.8; const body = c.createBiquadFilter(); body.type = "peaking"; body.frequency.value = 780; body.gain.value = 5; body.Q.value = 0.9; const rumble = c.createBiquadFilter(); rumble.type = "highpass"; rumble.frequency.value = 70;
-    this.eng = G(0); this.pan = c.createStereoPanner(); this.pre.connect(shape); shape.connect(this.tone); this.tone.connect(body); body.connect(rumble); rumble.connect(this.eng); this.eng.connect(this.pan); this.pan.connect(this.muffle);
-    this.osc = [[0.5, 0.5, 0], [0.5, 0.3, 9], [1, 0.55, 0], [1, 0.35, -8], [1.5, 0.2, 4], [2.5, 0.1, 0]].map(([r, g, det]) => { const o = c.createOscillator(); o.type = "sawtooth"; o.detune.value = det; o.connect(G(g, this.pre)); o.start(); return { o, r }; });
-    this.grit = c.createBiquadFilter(); this.grit.type = "bandpass"; this.grit.Q.value = 0.8; this.gritG = G(0, this.pre); this.noise.connect(this.grit); this.grit.connect(this.gritG);
-
-    // Steady beds, each with its own level
-    this.bed = {}; const nz = (name, type, f, q, to = this.muffle) => { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q; const g = G(0, to); this.noise.connect(x); x.connect(g); return (this.bed[name] = { g, x }); };
-    nz("crowd", "bandpass", 720, 0.5); nz("wind", "bandpass", 420, 0.4); nz("breath", "bandpass", 950, 1.1, this.master); nz("room", "lowpass", 180, 0.3); nz("door", "lowpass", 130, 1);
-    const hum = (name, type, f, to = this.muffle) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; const g = G(0, to); o.connect(g); o.start(); return (this.bed[name] = { g, o }); };
-    hum("tube", "triangle", 100); hum("scan", "sine", 440); this.gPan = c.createStereoPanner(); this.gPan.connect(this.muffle); hum("ghost", "triangle", 120, this.gPan);
+    // Engine: rounded waves, two slightly apart on each side, with no distortion. The filter opens a little with the throttle.
+    const wave = c.createPeriodicWave(new Float32Array(9), new Float32Array([0, 1, 0.52, 0.36, 0.17, 0.12, 0.06, 0.04, 0.02]));
+    this.eng = G(0); this.pan = c.createStereoPanner(); this.eng.connect(this.pan); this.pan.connect(this.muffle); this.pan.connect(this.send);
+    this.tone = F("lowpass", 500, 0.3); this.tone2 = F("lowpass", 900, 0.3, this.eng); this.tone.connect(this.tone2); const merge = c.createChannelMerger(2); merge.connect(this.tone);
+    this.osc = [[1, 0.34, -5, 0], [1, 0.34, 5, 1], [0.5, 0.3, 3, 0], [0.5, 0.3, -3, 1]].map(([r, g, cents, side]) => { const o = c.createOscillator(), a = G(g); o.setPeriodicWave(wave); o.detune.value = cents; o.connect(a); a.connect(merge, 0, side); o.start(); return { o, r }; });
+    const sway = c.createOscillator(), depth = G(4); sway.frequency.value = 5.3; sway.connect(depth); this.osc.forEach(({ o }) => depth.connect(o.detune)); sway.start();
   }
-  level(name, v, t = this.c.currentTime, tau = 0.12) { this.bed[name].g.gain.setTargetAtTime(v, t, tau); }
-  volume(v, t = this.c.currentTime) { this.master.gain.setTargetAtTime(v, t, 0.08); }
+  volume(v, t = this.c.currentTime) { this.master.gain.setTargetAtTime(v, t, 0.15); }
   engine(rpm, throttle, gain, pan = 0, doppler = 1, t = this.c.currentTime) {
-    const f = (rpm / 20) * doppler, k = 0.035; for (const { o, r } of this.osc) o.frequency.setTargetAtTime(f * r, t, k);
-    this.tone.frequency.setTargetAtTime(420 + (rpm / 12000) * (900 + 4200 * throttle), t, k); this.grit.frequency.setTargetAtTime(Math.min(6000, f * 2.2), t, k); this.gritG.gain.setTargetAtTime(0.12 + 0.3 * throttle, t, k);
-    this.eng.gain.setTargetAtTime(gain, t, 0.05); this.pan.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, pan)), t, 0.06);
+    const f = (rpm / 38) * doppler; for (const { o, r } of this.osc) o.frequency.setTargetAtTime(f * r, t, 0.07);
+    const open = 380 + 1150 * throttle * (rpm / 12000); this.tone.frequency.setTargetAtTime(open, t, 0.09); this.tone2.frequency.setTargetAtTime(open * 1.7, t, 0.09);
+    this.eng.gain.setTargetAtTime(gain, t, gain > 0.002 ? 0.12 : 0.25); this.pan.pan.setTargetAtTime(Math.max(-0.5, Math.min(0.5, pan * 0.6)), t, 0.12);
   }
-  /** Short sounds */
-  tick(f = 1800, g = 0.3, d = 0.03, type = "square", t = this.c.currentTime, to = this.muffle) { const o = this.c.createOscillator(), a = this.G(0, to); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f * 0.5), t + d); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0008, t + d); o.connect(a); o.start(t); o.stop(t + d + 0.02); }
-  burst(f = 1200, g = 0.4, d = 0.09, q = 1, t = this.c.currentTime, to = this.muffle) { const n = this.c.createBufferSource(), x = this.c.createBiquadFilter(), a = this.G(0, to); n.buffer = this.noiseBuf; x.type = "bandpass"; x.frequency.value = f; x.Q.value = q; a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(0.0008, t + d); n.connect(x); x.connect(a); n.start(t, Math.random()); n.stop(t + d + 0.02); }
-  play(name, t = this.c.currentTime) {
-    ({ lamp: () => { this.tick(2400, 0.1, 0.02, "square", t); this.burst(3200, 0.25, 0.05, 2, t); }, clunk: () => { this.tick(130, 0.5, 0.12, "sine", t); this.burst(700, 0.45, 0.08, 1, t); }, soft: () => { this.tick(90, 0.45, 0.14, "sine", t); this.burst(420, 0.35, 0.12, 0.8, t); }, snap: () => { this.burst(2600, 0.55, 0.045, 1.4, t); this.tick(420, 0.3, 0.05, "triangle", t); }, wheel: () => { this.burst(1900, 0.5, 0.04, 2, t); this.burst(1200, 0.55, 0.06, 2, t + 0.09); this.tick(180, 0.4, 0.09, "sine", t + 0.09); }, starter: () => { for (let i = 0; i < 7; i++) this.tick(150 + i * 14, 0.22, 0.05, "sawtooth", t + i * 0.065); this.burst(300, 0.6, 0.35, 0.6, t + 0.47); }, red: () => this.tick(620, 0.16, 0.14, "sine", t), cheer: () => { this.burst(900, 0.5, 2.6, 0.4, t); this.burst(1500, 0.28, 2.2, 0.5, t + 0.15); }, whoosh: () => this.burst(600, 0.5, 0.6, 0.6, t), alarm: () => { this.tick(740, 0.2, 0.16, "square", t); this.tick(520, 0.2, 0.2, "square", t + 0.17); }, ping: () => { this.tick(1560, 0.2, 0.4, "sine", t); this.tick(2340, 0.08, 0.3, "sine", t + 0.04); }, gun: () => { for (let k = 0; k < 4; k++) for (let i = 0; i < 9; i++) { this.burst(2100 + k * 130, 0.16, 0.028, 1.5, t + k * 0.022 + i * 0.034); this.tick(260 + i * 34 + k * 9, 0.05, 0.03, "sawtooth", t + k * 0.022 + i * 0.034); } } })[name]?.();
+  /** A clean note with a soft start and end. */
+  note(f, g, d, t, bendTo = f) { const o = this.c.createOscillator(), a = this.G(0, this.muffle); a.connect(this.send); o.frequency.setValueAtTime(f, t); if (bendTo !== f) o.frequency.exponentialRampToValueAtTime(bendTo, t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.008); a.gain.exponentialRampToValueAtTime(0.0004, t + d); a.gain.linearRampToValueAtTime(0, t + d + 0.02); o.connect(a); o.start(t); o.stop(t + d + 0.03); }
+  /** Filtered air: used only for short clicks and the crowd. */
+  puff(f, g, d, t, rise = 0.004, q = 0.7) { const n = this.c.createBufferSource(), a = this.G(0, this.muffle), hi = this.F("lowpass", f * 1.5, 0.3, a), x = this.F("bandpass", f, q, hi); a.connect(this.send); n.buffer = this.air; n.loop = true; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + rise); a.gain.exponentialRampToValueAtTime(0.0004, t + d); a.gain.linearRampToValueAtTime(0, t + d + 0.03); n.connect(x); n.start(t, Math.random() * 3); n.stop(t + d + 0.05); }
+  play(name, t = this.c.currentTime + 0.005) {
+    ({
+      click: () => { this.note(190, 0.1, 0.09, t, 120); this.puff(1100, 0.09, 0.045, t); }, // visor, wheel, jacks
+      starter: () => this.note(70, 0.12, 0.5, t, 115),
+      red: () => this.note(440, 0.075, 0.32, t),
+      go: () => { this.note(660, 0.07, 0.5, t); this.note(880, 0.05, 0.6, t + 0.01); },
+      ping: () => { this.note(784, 0.06, 0.5, t); this.note(1175, 0.045, 0.7, t + 0.1); },
+      cheer: () => { this.puff(620, 0.16, 3.4, t, 0.7, 0.5); this.puff(980, 0.07, 2.8, t + 0.15, 0.8, 0.6); },
+    })[name]?.();
   }
-  /** Team radio: a two-note open, a little static under the line, a click to close. */
-  radio(length = 1.6, t = this.c.currentTime) { const r = this.radioBus; this.tick(980, 0.16, 0.07, "sine", t, r); this.tick(1310, 0.16, 0.08, "sine", t + 0.09, r); this.burst(2100, 0.07, length, 0.7, t + 0.18, r); this.tick(760, 0.1, 0.05, "sine", t + 0.2 + length, r); }
 }

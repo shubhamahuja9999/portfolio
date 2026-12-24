@@ -20,7 +20,7 @@ export const COPY = [
 export const HUD = [[0.7, "Driver", "Ahuja"], [0.712, "Car", "99"], [0.724, "Specialty", "Multi-agent systems, LLMs, reinforcement learning"], [0.74, "Radio check", ""]];
 export const RADIO = [[0.745, 0.764, "Engineer", "Radio check, 99."], [0.764, 0.788, "99", "Loud and clear."]];
 /** One-off sounds, played as the scroll passes each moment. */
-export const CUES = [[0.004, "lamp"], [0.038, "lamp"], [0.072, "lamp"], [0.106, "lamp"], [0.14, "lamp"], [0.3, "whoosh"], [0.48, "whoosh"], [0.6, "soft"], [0.666, "soft"], [0.681, "snap"], [0.811, "clunk"], [0.836, "soft"], [0.869, "clunk"], [0.897, "wheel"], [0.918, "snap"], [0.921, "starter"]];
+export const CUES = [[0.681, "click"], [0.897, "click"], [0.921, "starter"]]; // visor shuts, wheel locks on, engine starts
 const PARTS = [["Newer vehicle", "+£2,687", 1, V(0, 0.68, -1.15)], ["Larger engine", "+£2,082", 1, V(0, 0.72, 0.86)], ["Premium brand", "+£1,813", 1, V(0, 1.02, 1.75)], ["Fuel economy", "−£1,389", -1, V(-0.25, 0.42, 0.42)]];
 
 export function buildGarage(hero, light) {

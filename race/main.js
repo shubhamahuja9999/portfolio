@@ -160,7 +160,7 @@ const read = () => { goal = scrollY / Math.max(1, document.documentElement.scrol
 const tmp = v(0, 0, 0);
 
 const RACE_RADIO = [[0.202, 0.262, "Engineer", "Lights out. Go, go, go."], [0.525, 0.555, "Engineer", "Who taught that thing to drive?"], [0.555, 0.59, "99", "I did."], ...LATE_RADIO];
-function say(line) { $("#radio").innerHTML = line ? `<b>${line[2]}</b> ${line[3]}` : ""; if (line && sound) sound.radio(Math.min(2.4, 0.5 + line[3].length * 0.05)); }
+function say(line) { $("#radio").innerHTML = line ? `<b>${line[2]}</b> ${line[3]}` : ""; }
 
 // --- Hold to launch
 const PIN = 0.186, launch = new Launch(); let lastP = 0, armedAt = 0, revs = 0, shown = "", resultAt = 0;
@@ -188,38 +188,28 @@ let sound = null, soundOn = false, heard = { w: 0, t: 0, now: 0, gear: 1, shift:
 $("#sound").onclick = async () => {
   if (!sound) sound = new Sound(new (window.AudioContext || window.webkitAudioContext)());
   soundOn = !soundOn; $("#sound").setAttribute("aria-label", soundOn ? "Sound is on" : "Sound is off"); $("#sound").setAttribute("aria-pressed", soundOn);
-  if (soundOn) { await sound.c.resume(); heard.w = w; heard.now = 0; sound.volume(0.75); } else { sound.volume(0); setTimeout(() => { if (!soundOn) sound.c.suspend(); }, 350); }
+  if (soundOn) { await sound.c.resume(); heard.w = w; heard.now = 0; sound.volume(0.6); } else { sound.volume(0); setTimeout(() => { if (!soundOn) sound.c.suspend(); }, 350); }
 };
 document.addEventListener("visibilitychange", () => { if (sound && soundOn) document.hidden ? sound.c.suspend() : sound.c.resume(); });
 const ear = new THREE.Vector3(), side = new THREE.Vector3();
 function listen(now) { // runs every frame, even when the picture is still
   if (!soundOn || inGarage === null || now - heard.now < 28) return; const h = heard, // 30 updates a second is plenty; the sound engine glides between them
-    dt = Math.min(0.1, (now - h.now) / 1000 || 0.016); h.now = now; const P = toP(w), g = P + 1, was = toP(h.w), L = (n, v, tau) => sound.level(n, v, undefined, tau);
-  h.quiet = Math.abs(w - h.w) > 1e-6 || launch.waiting ? 0 : h.quiet + dt; const calmDown = 1 - ss(5, 9, h.quiet);
+    dt = Math.min(0.1, (now - h.now) / 1000 || 0.016); h.now = now; const P = toP(w), g = P + 1, was = toP(h.w);
+  h.quiet = Math.abs(w - h.w) > 1e-6 || launch.waiting ? 0 : h.quiet + dt; const awake = 1 - ss(0.8, 2.6, h.quiet); // silence soon after the visitor stops
+  if (P > was && P - was < 0.06) for (const [x, name] of [...CUES.map(([x, n]) => [x - 1, n]), ...LATE_CUES]) if (was < x && P >= x) sound.play(name);
   if (inGarage) {
-    const step = P - was; if (step > 0 && step < 0.06) for (const [x, name] of CUES) if (was + 1 < x && g >= x) sound.play(name);
-    const inside = g > 0.688 && g < 0.79 ? 1 : 0, scan = (g > 0.3 && g < 0.4) || (g > 0.48 && g < 0.545) ? 1 : 0, door = g > 0.945 && g < 0.99 ? 1 : 0, moving = h.quiet < 0.25 ? 1 : 0;
-    sound.muffle.frequency.setTargetAtTime(inside ? 420 : g > 0.79 ? 3800 : 16000, sound.c.currentTime, 0.12);
-    L("room", 0.3); L("tube", 0.012 * ss(0, 0.15, g) * calmDown + 0.002); L("scan", scan * moving * 0.05); sound.bed.scan.o.frequency.setTargetAtTime(380 + 900 * (g < 0.45 ? ss(0.3, 0.4, g) : 1 - ss(0.48, 0.545, g)), sound.c.currentTime, 0.05); L("breath", inside * calmDown * 0.11 * Math.max(0, Math.sin(now * 0.0019)) ** 1.5); L("door", door * moving * 1.4); L("crowd", 0.05 * ss(0.95, 1, g)); L("wind", 0); L("ghost", 0);
-    const run = ss(0.927, 0.932, g), blip = ss(0.93, 0.936, g) * (1 - ss(0.94, 0.955, g)); sound.engine(4300 + 3600 * blip, 0.25 + 0.6 * blip, run * (0.16 + 0.16 * blip) * (0.35 + 0.65 * calmDown)); h.move = 0;
+    const blip = ss(0.93, 0.936, g) * (1 - ss(0.94, 0.955, g)); sound.engine(4300 + 2600 * blip, 0.25 + 0.5 * blip, ss(0.927, 0.932, g) * (0.11 + 0.06 * blip) * awake); h.move = 0;
   } else if (mode !== "track") {
-    if (P > was && P - was < 0.1) for (const [x, name] of LATE_CUES) if (was < x && P >= x) sound.play(name);
-    for (const n of ["room", "tube", "breath", "door", "wind", "ghost"]) L(n, 0); sound.muffle.frequency.setTargetAtTime(mode === "data" ? 1500 : 14000, sound.c.currentTime, 0.1);
-    const live = h.quiet < 0.3 ? 1 : 0; L("scan", mode === "data" ? live * 0.035 : 0); if (mode === "data") sound.bed.scan.o.frequency.setTargetAtTime(300 + 500 * (P - 2.2), sound.c.currentTime, 0.05); L("crowd", (mode === "podium" ? 0.16 * (1 - ss(7, 7.3, P)) : mode === "pit" ? 0.05 : 0.01) * (0.35 + 0.65 * calmDown), 0.4);
-    const away = mode === "pit" ? ss(3.92, 3.99, P) : 0; sound.engine(4300 + 6500 * away, 0.2 + 0.7 * away, mode === "pit" ? (0.07 + 0.3 * away) * calmDown : 0); h.t = raceTime(P); h.move = 0;
+    const away = mode === "pit" ? ss(3.92, 3.99, P) : 0; sound.engine(4300 + 6000 * away, 0.2 + 0.6 * away, away * 0.2 * awake); h.t = raceTime(P); h.move = 0;
   } else {
-    if (P > was && P - was < 0.1) for (const [x, name] of LATE_CUES) if (was < x && P >= x) sound.play(name);
-    const t = raceTime(p), rate = Math.min(1, Math.abs(t - h.t) / dt / 0.7); h.move += (rate - h.move) * Math.min(1, dt * (rate > h.move ? 14 : 5)); if (launch.phase === "go") h.move = 1;
-    sound.muffle.frequency.setTargetAtTime(p > 0.565 && p < 0.605 ? 5200 : 16000, sound.c.currentTime, 0.1); for (const n of ["room", "tube", "scan", "breath", "door"]) L(n, 0);
-    ear.copy(pose.p).sub(camera.position); const d = ear.length(), dop = THREE.MathUtils.clamp(1 - ((d - h.dist) / dt) / 340, 0.75, 1.3); h.dist = d; side.setFromMatrixColumn(camera.matrixWorld, 0); const pan = d < 2 ? 0 : ear.normalize().dot(side) * 0.8, near = 1 / (1 + Math.max(0, d - 5) / 22);
+    const t = raceTime(p), rate = Math.min(1, Math.abs(t - h.t) / dt / 0.7); h.move += (rate - h.move) * Math.min(1, dt * (rate > h.move ? 5 : 2.5)); if (launch.phase === "go") h.move = 1;
+    ear.copy(pose.p).sub(camera.position); const d = ear.length(), dop = THREE.MathUtils.clamp(1 - ((d - h.dist) / dt) / 340, 0.88, 1.12); h.dist = d; side.setFromMatrixColumn(camera.matrixWorld, 0); const pan = d < 2 ? 0 : ear.normalize().dot(side) * 0.8, near = 1 / (1 + Math.max(0, d - 5) / 22);
     let rpm, thr, vol; const box = gearbox(pose.speed); if (box.gear !== h.gear) { if (box.gear > h.gear && t > 0.3) h.shift = 0.07; h.gear = box.gear; } h.shift -= dt;
-    if (launch.waiting) { rpm = 4300 + 7200 * Math.max(0, revs - 0.12) / 0.8; thr = 0.25 + revs * 0.7; vol = 0.2 + revs * 0.32; }
-    else if (t <= 0) { rpm = 4300; thr = 0.2; vol = 0.17 * (0.35 + 0.65 * calmDown); }
-    else { const slip = t < 0.9 ? 10200 - 2600 * t : 0; rpm = 4300 + (Math.max(box.rpm, slip) - 4300) * h.move; thr = h.shift > 0 ? 0.1 : t > GHOST_END ? 0.15 : 0.95 * h.move + 0.1; vol = (0.09 + 0.43 * h.move) * (0.3 + 0.7 * calmDown); if (h.shift > 0) vol *= 0.45; }
+    if (launch.waiting) { rpm = 4300 + 5600 * Math.max(0, revs - 0.12) / 0.8; thr = 0.25 + revs * 0.55; vol = 0.11 + revs * 0.1; }
+    else if (t <= 0) { rpm = 4300; thr = 0.2; vol = 0.1 * awake; }
+    else { const slip = t < 0.9 ? 10200 - 2600 * t : 0; rpm = 4300 + (Math.max(box.rpm, slip) - 4300) * h.move; thr = h.shift > 0 ? 0.2 : t > GHOST_END ? 0.15 : 0.7 * h.move + 0.1; vol = (0.05 + 0.15 * h.move) * awake; }
     sound.engine(rpm, thr, vol * near, pan, launch.waiting || Math.abs(t - h.t) > 0.4 ? 1 : 1 + (dop - 1) * h.move);
-    let gd = 1e9, gv = null; for (const x of Object.values(G)) { const q = x.pos ? camera.position.distanceTo(x.pos) : 1e9; if (x.vis > 0.3 && q < gd) { gd = q; gv = x; } } if (gv) { side.setFromMatrixColumn(camera.matrixWorld, 0); sound.gPan.pan.setTargetAtTime(THREE.MathUtils.clamp(ear.copy(gv.pos).sub(camera.position).normalize().dot(side), -0.9, 0.9), sound.c.currentTime, 0.08); sound.bed.ghost.o.frequency.setTargetAtTime(105 + pose.speed * 2.6 * h.move, sound.c.currentTime, 0.1); } L("ghost", gv ? (0.16 * (0.1 + 0.9 * h.move)) / (1 + gd / 7) * calmDown : 0);
-    L("wind", h.move * (pose.speed / 90) * 0.35); const stands = t < 1.5 || t > 13 ? 0.17 : 0.07; L("crowd", stands * (0.35 + 0.65 * calmDown), 0.5);
-    if (launch.phase !== h.phase && launch.phase === "go") sound.play("whoosh"); if (launch.lamps > h.lamps) sound.play("red"); h.phase = launch.phase; h.lamps = launch.lamps; if (t >= GHOST_END && h.t < GHOST_END && t - h.t < 0.6) sound.play("cheer"); h.t = t;
+    if (launch.phase !== h.phase && launch.phase === "go") sound.play("go"); if (launch.lamps > h.lamps) sound.play("red"); h.phase = launch.phase; h.lamps = launch.lamps; if (t >= GHOST_END && h.t < GHOST_END && t - h.t < 0.6) sound.play("cheer"); h.t = t;
   }
   h.w = w;
 }
@@ -344,7 +334,7 @@ $("#copy").addEventListener("click", (e) => { const c = e.target.dataset?.ch; if
 $("#contact form").addEventListener("submit", async (e) => {
   e.preventDefault(); const f = e.target, b = f.querySelector("button"), note = $("#note"); if (b.disabled) return; b.disabled = true; b.textContent = "Sending"; note.textContent = "";
   let ok = false; try { const r = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(f))) }); ok = r.ok && (await r.json()).success === true; } catch {}
-  b.disabled = false; b.textContent = "Send message"; if (ok) f.reset(); note.innerHTML = ok ? "<b>Engineer</b> Copy that. Message received." : "<b>Engineer</b> We lost you there. Try again, or email Shubham directly."; if (sound && soundOn) sound.radio(1.4);
+  b.disabled = false; b.textContent = "Send message"; if (ok) f.reset(); note.innerHTML = ok ? "<b>Engineer</b> Copy that. Message received." : "<b>Engineer</b> We lost you there. Try again, or email Shubham directly."; if (sound && soundOn) sound.play("ping");
 });
 $("#again").onclick = () => jump(-1);
 
