@@ -147,7 +147,7 @@ document.body.style.touchAction = "pan-y";
 $("#look").onclick = () => { look = !look; dirty = true; document.body.classList.toggle("look", look); document.body.style.touchAction = look ? "none" : "pan-y"; orbit.enabled = look; if (look) { orbit.target.copy(heroRoot.position).setY(0.5); camera.clearViewOffset(); orbit.maxDistance = inGarage ? 5.4 : mode === "track" ? 14 : 7; camera.position.copy(inGarage ? v(3.5, 1.7, -3.3) : mode !== "track" ? v(-3.6, 1.7, mode === "podium" ? 3.4 : -4.4) : rel(pose, 3.6, 3.8, 1.5)); } };
 
 let w = 0, p = 0, goal = 0, pose = heroPose(0), copyI = -2, last = performance.now(), slow = 0, frames = 0; const sampled = [];
-let speed = 0, held = 0; // held: 1 while a drive key is down, -1 for reverse
+let speed = 0, drive = 0, held = 0; // held: 1 while a drive key is down, -1 for reverse
 const read = () => { goal = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight); }; addEventListener("scroll", read, { passive: true }); read(); w = goal;
 const tmp = v(0, 0, 0);
 
@@ -299,7 +299,7 @@ function track() {
 }
 
 // Keys: hold Space (or the down arrow) to drive, up to reverse, left and right to change scene.
-const DRIVE = { Space: 1, ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }; let hintUntil = 0;
+const DRIVE = { Space: 1, ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 };
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || $("#viewer").open || e.target.closest?.("input, textarea")) return;
   if (e.code === "Space" && e.target.closest?.("button, a")) return;
@@ -311,7 +311,6 @@ addEventListener("keydown", (e) => {
   else if (e.code === "KeyM") $("#sound").click();
   else if (e.code === "KeyL" || (e.code === "Escape" && look)) $("#look").click();
   else if (e.code === "Escape") menu(false);
-  else if (e.key.length === 1) { hintUntil = performance.now() + 3500; $("#hint").classList.add("show"); setTimeout(() => performance.now() >= hintUntil - 50 && $("#hint").classList.remove("show"), 3500); }
 });
 addEventListener("keyup", (e) => { if (e.code in DRIVE) held = 0; }); addEventListener("blur", () => (held = 0));
 addEventListener("touchmove", () => menu(false), { passive: true });
@@ -357,7 +356,12 @@ addEventListener("pointermove", (e) => { if (!inGarage || toP(w) > -0.73 || e.po
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000), raw = now - last; last = now;
   // Travel: a soft spring towards where the visitor scrolled, with a speed limit so a hard flick never skips a scene.
-  if (held && !launch.active) { goal = Math.max(0, Math.min(1, Math.max(w - 0.5 / LENGTH, Math.min(w + 0.5 / LENGTH, goal + (held * dt * 1.5) / LENGTH)))); scrollTo(0, goal * (document.documentElement.scrollHeight - innerHeight)); dirty = true; }
+  // Driving by key: pulls away gently, cruises slowly, and slows again while there is something to read.
+  if (held && !launch.active) {
+    const cruise = $("#copy").querySelector(".card, .job, .certs, .skills") ? 0.17 : 0.3; // screens a second
+    drive += (held * cruise - drive) * Math.min(1, dt * 2.2); goal = Math.max(0, Math.min(1, Math.max(w - 0.2 / LENGTH, Math.min(w + 0.2 / LENGTH, goal + (drive * dt) / LENGTH))));
+    scrollTo(0, goal * (document.documentElement.scrollHeight - innerHeight)); dirty = true;
+  } else drive = 0;
   const far = Math.abs(goal - w) * LENGTH; if (calm) w = goal;
   else { const top = ((PACE + Math.max(0, far - 1.2) * 0.9) / LENGTH), h = Math.min(dt, 0.05); speed += (30 * (goal - w) - 11 * speed) * h; speed = Math.max(-top, Math.min(top, speed)); const was = goal - w; w += speed * h; if ((goal - w) * was < 0 || (Math.abs(goal - w) < 5e-5 && Math.abs(speed) < 4e-4)) { w = goal; speed = 0; } }
   const P = toP(w), here = modeOf(P); if (here !== mode) enter(here); if (here === "garage") return opening(P + 1, raw); if (here !== "track") { p = P; lastP = P; return special(P, now, raw); }
