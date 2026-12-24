@@ -3,6 +3,7 @@
 The homepage. `app/page.tsx` holds the page frame and `components/StartRace.tsx` loads `main.js`.
 
 - `main.js`: scroll, cameras, text, sound cues, quality settings
+- `content.js`: words and pictures for projects, internships and certificates
 - `garage.js`: scenes 1 to 4
 - `track.js`, `path.js`: circuit 1028 and the real recorded laps from `ghost-laps/`
 - `finale.js`: scenes 7 to 12 (pit wall, fault, pit stop, boards, trophies, contact)

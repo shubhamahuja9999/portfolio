@@ -1,0 +1,31 @@
+// The words and pictures for projects, internships and certificates.
+const link = (t, u) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`;
+const facts = (list) => `<dl class="facts">${list.map(([a, b]) => `<div><dt>${b}</dt><dd>${a}</dd></div>`).join("")}</dl>`;
+
+export const PROJECTS = {
+  vehicle: { n: 1, name: "Vehicle Intelligence Console", what: "Prices a used car, then shows exactly what pushed the price up or down.", facts: [["0.9504", "R² score"], ["£1,438", "average error"], ["25,700", "UK listings used"]], did: "Full-stack app with a what-if simulator, depreciation curves and side-by-side comparison.", stack: "Next.js 15, FastAPI, scikit-learn, SHAP", img: "vehicle", live: "https://carml-tau.vercel.app/", code: "https://github.com/shubhamahuja9999/ML-Automotive" },
+  racemind: { n: 2, name: "RaceMind AI", what: "Trains AI drivers, then tests whether each change really makes them better.", facts: [["598.42", "baseline mean reward"], ["30", "fixed test tracks"], ["3", "experiments published"]], did: "Every experiment changes one thing and gets an automatic verdict. All three did worse than the baseline, and the write-up says so.", stack: "PPO, Stable-Baselines3, Gymnasium, PyTorch, Python", img: "racemind", live: "https://race-mind-ai-mrzw.vercel.app/", code: "https://github.com/shubhamahuja9999/RaceMind-AI" },
+  anomaly: { n: 3, name: "Anomaly Detection Pipeline", what: "Watches live location data and raises an alert when something looks wrong. The demo protects endangered species.", facts: [["4 min", "to detect, down from 2 hours"], ["89%", "precision"], ["100K+", "events a day"]], did: "Spatial analysis layer plus a real-time dashboard with automatic alerts.", stack: "Python, GeoPandas, TypeScript", img: "anomaly", live: "https://anomalyy.vercel.app/", code: "https://github.com/shubhamahuja9999/anomaly-detection-pipeline" },
+};
+/** Small label above a heading, so every scene says what it belongs to. */
+export const inProject = (k, html) => `<p class="kind">Project ${PROJECTS[k].n} of 3: ${PROJECTS[k].name}</p>${html}`;
+export const projectCard = (k, note = "") => { const p = PROJECTS[k]; return `<article class="card"><div><p class="kind">Project ${p.n} of 3</p><h2>${p.name}</h2><p class="big">${p.what}</p>${facts(p.facts)}<p>${p.did}</p><p class="stack">${p.stack}</p><nav>${link("Open live demo", p.live)}${link("See the code", p.code)}</nav>${note}</div><a class="screen" href="${p.live}" target="_blank" rel="noopener"><img src="/projects/${p.img}.webp" alt="${p.name}, the running app" width="1280" height="800" /></a></article>`; };
+
+export const CERTS = {
+  ijprems: "IJPREMS certificate of publication, 18 November 2025", "proov-automotive": "ProoV: Machine Learning for Automotive, 15 June 2026", "proov-automotive-safety": "ProoV: Machine Learning for Automotive Safety, 6 July 2026", "proov-predictive-maintenance": "ProoV: Predictive Maintenance, July 2026",
+  "hack-quanta": "Hack Quanta 2025, JIMS EMTC", "build-wars": "Build Wars E-Summit, MAIT, 27 March 2025", vedathon: "Vedathon, Geek Room at Opstree Global", deloitte: "Deloitte Technology Job Simulation, 30 March 2026", krutrim: "Krutrim Insights: Project Building Session", upthrust: "Upthrust.io internship completion certificate, 16 September 2025",
+};
+export const certButtons = (ids) => (ids.length ? `<div class="certs">${ids.map((id) => `<button type="button" class="cert" data-cert="${id}"><img src="/certificates/${id}-small.webp" alt="${CERTS[id]}" /></button>`).join("")}</div><small>Tap to read it full size.</small>` : "");
+export const TROPHIES = [
+  ["Research paper", "AI Agent for Autonomous Digital Ad Campaign Management: Multi-Agent Systems &amp; LLMs for Real-Time Optimization", "IJPREMS, peer reviewed. Vol. 05, Issue 11, Nov 2025.", ["ijprems"]],
+  ["ProoV certificates", "Machine Learning for Automotive. Automotive Safety. Predictive Maintenance.", "June and July 2026.", ["proov-automotive", "proov-automotive-safety", "proov-predictive-maintenance"]],
+  ["Smart India Hackathon 2026", "Cleared the internal round and built the hardware with a Raspberry Pi and sensors.", "Team Citadel.", []],
+  ["Hackathons", "Hack Quanta 2025, Build Wars and Vedathon.", "", ["hack-quanta", "build-wars", "vedathon"]],
+  ["Training", "Deloitte Technology Job Simulation and Krutrim Insights Project Building Session.", "", ["deloitte", "krutrim"]],
+  ["Open source", "3 bug fixes merged into REA (Reverse Engineer Anything).", "October 2026.", [], ["See the fixes", "https://github.com/morluto/rea/pulls?q=is:pr+is:merged+author:shubhamahuja9999"]],
+];
+export const trophyCopy = ([a, b, c, ids, l]) => `<h2>${a}</h2><p class="big">${b}</p>${c ? `<p>${c}</p>` : ""}${certButtons(ids)}${l ? `<nav>${link(...l)}</nav>` : ""}`;
+
+const job = (n, company, role, when, points, extra = "") => `<article class="job"><p class="kind">Internship ${n} of 2</p><h2>${company}</h2><p class="big">${role}</p><p class="stack">${when}</p><ul>${points.map((x) => `<li>${x}</li>`).join("")}</ul>${extra}</article>`;
+export const UPTHRUST = job(1, "Upthrust.io", "AI Engineer Intern", "Jun 2025 to Sep 2025", ["Built 3 multi-agent systems reading 500+ ad campaigns a day", "Cut manual analysis time by 65%", "Ran 200+ automated processes a month across 6+ platforms"], `<p class="stack">CrewAI, Claude via MCP, n8n, Google Ads API</p>${certButtons(["upthrust"])}`);
+export const BONAMI = job(2, "Bonami Software", "Operations Analyst Intern", "Sep 2026 to present", ["Works directly with clients and fixes their software issues, including major bugs", "Adds features and builds automations in the client's platform", "Plans improvements with stakeholders and developers"]);

@@ -6,16 +6,17 @@ import { buildDriver, bend } from "./driver.js";
 import { stage, staged } from "./stage.js";
 import { drawMark, drawNumber, tex, FONT, RED, BONE, INK } from "./decals.js";
 import { trackXY } from "./path.js";
+import { inProject, projectCard } from "./content.js";
 const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x) => Math.min(1, Math.max(0, x));
 export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t, mixV = (a, b, t) => a.clone().lerp(b, t);
 
-export const CHAPTERS = [["Garage", 0], ["Scan", 0.27], ["Helmet", 0.55], ["Cockpit", 0.79]];
+export const CHAPTERS = [["Garage", 0], ["Vehicle Console", 0.292], ["Cockpit", 0.79]];
 export const COPY = [
   [0, 0.1, "<h1>Shubham Ahuja</h1><p>AI Engineer. Car 99.</p>"],
   [0.165, 0.265, "<h2>I build AI agents, and I test whether they actually work.</h2><p>Delhi, India. B.Tech in AI &amp; Data Science, 2023 to 2027.</p>"],
-  [0.285, 0.4, "<h2>What is a used car worth, and why?</h2><p>Vehicle Intelligence Console prices the car, then shows what pushed the price up or down.</p>"],
-  [0.41, 0.54, "<h2>Vehicle Intelligence Console</h2><p>R² 0.9504. Average error £1,438. Trained on 25,700 UK listings.</p><p>Next.js 15, FastAPI, scikit-learn, SHAP</p><nav><a href=\"https://carml-tau.vercel.app\" target=\"_blank\" rel=\"noopener\">Try it live</a><a href=\"https://github.com/shubhamahuja9999/ML-Automotive\" target=\"_blank\" rel=\"noopener\">See the code</a></nav><small>Value drivers shown are from one real example in the app, an Audi.</small>"],
+  [0.285, 0.4, inProject("vehicle", "<h2>What is a used car worth, and why?</h2><p>The app prices the car, then shows what pushed the price up or down.</p>")],
+  [0.41, 0.545, projectCard("vehicle", "<small>The labels on the car came from one real example in the app, an Audi.</small>")],
 ];
 export const HUD = [[0.7, "Driver", "Ahuja"], [0.712, "Car", "99"], [0.724, "Specialty", "Multi-agent systems, LLMs, reinforcement learning"], [0.74, "Radio check", ""]];
 export const RADIO = [[0.745, 0.764, "Engineer", "Radio check, 99."], [0.764, 0.788, "99", "Loud and clear."]];
@@ -157,5 +158,5 @@ export function buildGarage(hero, light) {
   }
   /** Black while the camera passes through the visor, white as the door opens. */
   const veil = (g) => { const b = ss(0.68, 0.688, g) * (1 - ss(0.692, 0.7, g)); return b > 0 ? ["#000", b] : ["#eef2ff", ss(0.975, 0.998, g)]; };
-  return { scene, pose, shot, veil, driver: d, glass, PARTS, tagOn: (g, i) => ss(0.33 + i * 0.0, 0.34, g) * (stage.uHi.value > PARTS[i][3].z + 0.15 ? 1 : 0) * (stage.uLo.value < PARTS[i][3].z ? 1 : 0), setHead: (x, y) => { head = [x, y]; }, leave() { stage.uLo.value = stage.uHi.value = 0; stage.uLit.value = -1e6; stage.uDark.value = 1; hero.guts.visible = false; grips[1].visible = grips[-1].visible = false; hero.pilot.visible = hero.hands.visible = hero.steering.visible = true; hero.steering.position.copy(swHome); hero.screen.material.color.setScalar(1.3); } };
+  return { scene, pose, shot, veil, driver: d, glass, PARTS, tagOn: (g, i) => (g > 0.408 ? 0 : 1) * ss(0.33 + i * 0.0, 0.34, g) * (stage.uHi.value > PARTS[i][3].z + 0.15 ? 1 : 0) * (stage.uLo.value < PARTS[i][3].z ? 1 : 0), setHead: (x, y) => { head = [x, y]; }, leave() { stage.uLo.value = stage.uHi.value = 0; stage.uLit.value = -1e6; stage.uDark.value = 1; hero.guts.visible = false; grips[1].visible = grips[-1].visible = false; hero.pilot.visible = hero.hands.visible = hero.steering.visible = true; hero.steering.position.copy(swHome); hero.screen.material.color.setScalar(1.3); } };
 }

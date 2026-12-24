@@ -41,7 +41,12 @@ export default function Page() {
         <div id="clock" />
         <svg id="map" viewBox="0 0 220 170" aria-hidden="true" />
       </aside>
-      <p id="hint">Scroll to start. Best with sound on.</p>
+      <p id="hint">Scroll, or press Play. Best with sound on.</p>
+      <div id="drive" role="group" aria-label="Story controls">
+        <button id="prev" type="button">Back</button>
+        <button id="play" type="button" aria-pressed="false">Play</button>
+        <button id="next" type="button">Next</button>
+      </div>
       <section id="contact" aria-label="Contact">
         <h2>Your turn on the radio.</h2>
         <p>Hiring, building something, or just want to talk AI? Send a message.</p>
@@ -60,6 +65,12 @@ export default function Page() {
           <button id="again" type="button">Race again?</button>
         </nav>
       </section>
+      <dialog id="viewer" aria-label="Certificate">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img alt="" />
+        <p />
+        <button type="button">Close</button>
+      </dialog>
       <main id="scroll" />
       <StartRace />
     </>

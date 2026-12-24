@@ -8,9 +8,10 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { buildCar, ghostGeometry } from "./car.js";
 import { buildTrack } from "./track.js";
 import { at, ghosts, heroPose, trackXY, T_MAX, GHOST_END, FINISH } from "./path.js";
+import { inProject, projectCard, CERTS } from "./content.js";
 import { Launch } from "./launch.js";
 import { Sound, gearbox } from "./sound.js";
-import { addWall, addBoards, buildData, buildPit, buildPodium, lateTime, setFound, T_WALL, TROPHIES, LATE_COPY, LATE_RADIO, LATE_CUES } from "./finale.js";
+import { addWall, addBoards, buildData, buildPit, buildPodium, lateTime, setFound, T_WALL, trophyAt, LATE_COPY, LATE_RADIO, LATE_CUES } from "./finale.js";
 import { buildGarage, CUES, CHAPTERS, COPY as GCOPY, HUD, RADIO } from "./garage.js";
 
 const $ = (s) => document.querySelector(s), lamps = [...document.querySelectorAll("#load span")];
@@ -91,11 +92,12 @@ const raceTime = (p) => { if (p > 0.8) return lateTime(Math.max(1, p), T_MAX); c
 
 const COPY = [
   [0, 0.085, "<h1>Car 99</h1><p>Shubham Ahuja's own car, on a circuit from his own AI project.</p>"],
-  [0.095, 0.19, "<h2>Your rival is an AI. Shubham trained it.</h2><p>The see-through car drives a real recorded lap.</p>"],
-  [0.235, 0.33, "<h2>At first it could barely move.</h2><p>Untrained, it never reaches the first corner.</p>"],
-  [0.345, 0.485, "<h2>Then it found the throttle. Too much of it.</h2><p>After 100,000 steps: flat out, then off.</p>"],
-  [0.5, 0.63, "<h2>Then, one perfect lap.</h2><p>After 400,000 steps: a clean lap in 14.5 seconds.</p>"],
-  [0.645, 0.79, "<h2>But one lap proves nothing.</h2><p>So he tested it on 30 tracks. The fast one averaged 386. The steady one averaged 598.42. He published the steady one.</p><small>RaceMind AI. Baseline 95% CI 544.78 to 652.05.</small>"],
+  [0.095, 0.19, inProject("racemind", "<h2>Your rival is an AI. Shubham trained it.</h2><p>The see-through car drives a real recorded lap.</p>")],
+  [0.235, 0.33, inProject("racemind", "<h2>At first it could barely move.</h2><p>Untrained, it never reaches the first corner.</p>")],
+  [0.345, 0.485, inProject("racemind", "<h2>Then it found the throttle. Too much of it.</h2><p>After 100,000 steps: flat out, then off.</p>")],
+  [0.5, 0.588, inProject("racemind", "<h2>Then, one perfect lap.</h2><p>After 400,000 steps: a clean lap in 14.5 seconds.</p>")],
+  [0.6, 0.69, inProject("racemind", "<h2>But one lap proves nothing.</h2><p>So he tested it on 30 tracks. The fast one averaged 386. The steady one averaged 598.42. He published the steady one.</p>")],
+  [0.702, 0.795, projectCard("racemind", "<small>Baseline 95% CI 544.78 to 652.05.</small>")],
   ...LATE_COPY,
 ];
 
@@ -111,12 +113,13 @@ const SHOTS = [
   [0.3, 0.375, (h) => [rel(h, -16, 4, 15), rel(h, 9, -1, 0), 46], "cut"],
   [0.375, 0.475, (h, p) => { const t = raceTime(p), g = G["100k"].at(t).p, a = G["100k"].at(5.15).p, b = G["100k"].at(4.95).p, d = a.clone().sub(b).normalize(); return [a.clone().addScaledVector(d, 9).add(v(d.z * -5, 1.5, d.x * 5)), g.setY(0.6), 30 - 8 * (1 - ss(3.4, 5, t))]; }, "static"],
   [0.475, 0.565, (h) => [rel(h, 2.4, 6.2, 1.25), rel(h, 1.8, -2.5, 0.55), 46], "cut"],
-  [0.565, 0.65, (h) => [rel(h, -0.3, 0, 1.12), rel(h, 14, -0.6, 0.2), 68], "cut"],
-  [0.65, 0.695, (h) => [rel(h, 7.6, 1.3, 0.85), rel(h, -1, 1.5, 0.6), 44], "cut"],
-  [0.695, 0.79, (h, p) => { const u = ss(0.695, 0.79, p), g = gPose("900k", p); return [rel(g, 6.6 - u * 1.4, 3.6, 1.3), rel(g, 0, 1.5, 0.45), 44]; }, "cut"],
+  [0.565, 0.605, (h) => [rel(h, -0.3, 0, 1.12), rel(h, 14, -0.6, 0.2), 68], "cut"],
+  [0.605, 0.625, (h) => [rel(h, 7.6, 1.3, 0.85), rel(h, -1, 1.5, 0.6), 44], "cut"],
+  [0.625, 0.79, (h, p) => { const u = ss(0.625, 0.79, p), g = gPose("900k", p); return [rel(g, 6.6 - u * 1.4, 3.6, 1.3), rel(g, 0, 1.5, 0.45), 44]; }, "cut"],
   [0.79, 1, (h) => [rel(h, -8.2, 1.4, 2.4), rel(h, 9, -1.2, 0.5), 50], "cut"],
-  [1, 1.5, (h, p) => { const u = ss(1, 1.5, p); return [rel(h, -3.4 + u, -4.4, 1.05), rel(h, 0.9, 6.5, 1.75), 56]; }, "cut"],
-  [1.5, 2, (h, p) => { const u = ss(1.5, 2, p); return [at(588.5 - u * 2.5, 14.6 - u * 0.5, 2.75).p, at(574, 9.6, 1.35).p, 50]; }, "static"],
+  [1, 1.27, (h, p) => { const u = ss(1, 1.27, p); return [rel(h, -3.4 + u, -4.4, 1.05), rel(h, 0.9, 6.5, 1.75), 56]; }, "cut"],
+  [1.27, 1.565, (h, p) => { const u = ss(1.27, 1.565, p); return [at(588.5 - u * 2.5, 14.6 - u * 0.5, 2.75).p, at(574, 9.6, 1.35).p, 50]; }, "static"],
+  [1.565, 2, (h, p) => { const u = ss(1.565, 2, p); return [at(633.5 - u * 1.2, 17.8 - u * 0.7, 2.6).p, at(637.6 - u * 0.8, 9, 2.0).p, 52]; }, "static"],
   [2, 2.99, (h, p) => { const k = calm ? 0 : ss(2.02, 2.1, p) * 0.05; return [rel(h, -0.3, k * Math.sin(p * 900), 1.12 + k * Math.sin(p * 1300)), rel(h, 14, -0.6, 0.2), 68]; }, "cut"],
   [2.99, 5, (h, p) => { const u = (p - 4) * 6; return [rel(h, -7.6, 0.5 + 0.25 * Math.sin(u), 1.0), rel(h, 15, -0.4, 3.0), 58]; }, "cut"],
   [5, 5.42, () => { const f = at(FINISH + 5, 9.3, 1.1); return [f.p, null, 33]; }, "static"],
@@ -143,6 +146,7 @@ document.body.style.touchAction = "pan-y";
 $("#look").onclick = () => { look = !look; dirty = true; document.body.classList.toggle("look", look); document.body.style.touchAction = look ? "none" : "pan-y"; $("#look").textContent = look ? "Back to the race" : "Look around"; orbit.enabled = look; if (look) { orbit.target.copy(heroRoot.position).setY(0.5); camera.clearViewOffset(); orbit.maxDistance = inGarage ? 5.4 : mode === "track" ? 14 : 7; camera.position.copy(inGarage ? v(-3, 1.5, -3.2) : mode !== "track" ? v(-3.6, 1.7, mode === "podium" ? 3.4 : -4.4) : rel(pose, 3.6, 3.8, 1.5)); } };
 
 let w = 0, p = 0, goal = 0, pose = heroPose(0), copyI = -2, last = performance.now(), slow = 0, frames = 0; const sampled = [];
+let speed = 0, playing = false;
 const read = () => { goal = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight); }; addEventListener("scroll", read, { passive: true }); read(); w = goal;
 const tmp = v(0, 0, 0);
 
@@ -151,7 +155,7 @@ function say(line) { $("#radio").innerHTML = line ? `<b>${line[2]}</b> ${line[3]
 
 // --- Hold to launch
 const PIN = 0.186, launch = new Launch(); let lastP = 0, armedAt = 0, revs = 0, shown = "", resultAt = 0;
-function pinTo(x) { if (launch.phase === "armed" && armedAt < launch.t) armedAt = launch.t; w = goal = toW(x); scrollTo(0, w * (document.documentElement.scrollHeight - innerHeight)); }
+function pinTo(x) { if (launch.phase === "armed" && armedAt < launch.t) armedAt = launch.t; w = goal = toW(x); speed = 0; scrollTo(0, w * (document.documentElement.scrollHeight - innerHeight)); }
 const TEXT = { armed: ["Hold to build revs", phone ? "Press and hold anywhere. Let go when the lights go out." : "Hold the mouse or the space bar. Let go when the lights go out."], hold: ["Wait for it", "Let go when all five lights go out."], out: ["Go!", "Let go!"], auto: ["Here we go", "Lights out in a moment."] };
 function showLaunch(now) {
   const on = launch.waiting; document.body.classList.toggle("launching", on);
@@ -163,7 +167,7 @@ function showLaunch(now) {
   }
   if ($("#result").innerHTML && launch.phase === "done" && (p > 0.42 || p < 0.15)) $("#result").innerHTML = "";
 }
-const holdable = (e) => launch.waiting && !look && !e.target.closest?.("header, a, #result");
+const holdable = (e) => launch.waiting && !look && !e.target.closest?.("header, a, #result, #drive");
 addEventListener("pointerdown", (e) => { if (e.button === 0 && holdable(e)) { launch.press(performance.now()); swipe = e.clientY; } });
 addEventListener("pointerup", () => launch.release(performance.now())); addEventListener("pointercancel", () => launch.release(performance.now())); addEventListener("blur", () => launch.release(performance.now()));
 let swipe = 0; addEventListener("pointermove", (e) => { if (e.pointerType === "touch" && launch.phase === "hold" && swipe - e.clientY > 90) launch.go(performance.now(), { auto: true }); }, { passive: true });
@@ -198,7 +202,7 @@ function listen(now) { // runs every frame, even when the picture is still
   } else {
     if (P > was && P - was < 0.1) for (const [x, name] of LATE_CUES) if (was < x && P >= x) sound.play(name);
     const t = raceTime(p), rate = Math.min(1, Math.abs(t - h.t) / dt / 0.7); h.move += (rate - h.move) * Math.min(1, dt * (rate > h.move ? 14 : 5)); if (launch.phase === "go") h.move = 1;
-    sound.muffle.frequency.setTargetAtTime(p > 0.565 && p < 0.65 ? 5200 : 16000, sound.c.currentTime, 0.1); for (const n of ["room", "tube", "scan", "breath", "door"]) L(n, 0);
+    sound.muffle.frequency.setTargetAtTime(p > 0.565 && p < 0.605 ? 5200 : 16000, sound.c.currentTime, 0.1); for (const n of ["room", "tube", "scan", "breath", "door"]) L(n, 0);
     ear.copy(pose.p).sub(camera.position); const d = ear.length(), dop = THREE.MathUtils.clamp(1 - ((d - h.dist) / dt) / 340, 0.75, 1.3); h.dist = d; side.setFromMatrixColumn(camera.matrixWorld, 0); const pan = d < 2 ? 0 : ear.normalize().dot(side) * 0.8, near = 1 / (1 + Math.max(0, d - 5) / 22);
     let rpm, thr, vol; const box = gearbox(pose.speed); if (box.gear !== h.gear) { if (box.gear > h.gear && t > 0.3) h.shift = 0.07; h.gear = box.gear; } h.shift -= dt;
     if (launch.waiting) { rpm = 4300 + 7200 * Math.max(0, revs - 0.12) / 0.8; thr = 0.25 + revs * 0.7; vol = 0.2 + revs * 0.32; }
@@ -214,7 +218,8 @@ function listen(now) { // runs every frame, even when the picture is still
 
 // The page is a row of sections. P is the story position: -1..0 garage, 0..0.8 race, then one whole number per section:
 // 1 pit wall, 2 fault, 3 pit stop, 4 boards, 5 finish, 6 trophies, 7 contact.
-const SEG = [1100, 900, 240, 230, 340, 500, 160, 330, 150], SUM = SEG.reduce((a, b) => a + b, 0); $("#scroll").style.height = SUM + 100 + "vh";
+const SEG = [1150, 1000, 380, 260, 340, 500, 160, 420, 150], SUM = SEG.reduce((a, b) => a + b, 0); $("#scroll").style.height = SUM + 100 + "vh";
+const LENGTH = SUM / 100, PACE = 1.15; // whole story in screens, and top speed in screens a second
 const EDGE = SEG.reduce((a, x) => [...a, a.at(-1) + x / SUM], [0]);
 function toP(w) { let i = EDGE.findIndex((e) => w < e) - 1; if (i < 0) i = SEG.length - 1; const u = Math.min(1, Math.max(0, (w - EDGE[i]) / (EDGE[i + 1] - EDGE[i]))); return i === 0 ? u - 1 : i === 1 ? u * 0.8 : i - 1 + u; }
 function toW(p) { const i = p < 0 ? 0 : p < 0.8 ? 1 : Math.min(SEG.length - 1, Math.floor(Math.max(1, p)) + 1), u = i === 0 ? p + 1 : i === 1 ? p / 0.8 : Math.max(1, p) - (i - 1); return EDGE[i] + u * (EDGE[i + 1] - EDGE[i]); }
@@ -223,7 +228,7 @@ let mode = null; const late = {};
 /** The later scenes are built after the page has opened, or at once if the visitor jumps ahead. */
 function need(m) {
   if (late[m]) return late[m];
-  const x = (late[m] = m === "data" ? buildData(hero, light) : m === "pit" ? buildPit(hero, light) : buildPodium(hero, garage.driver, light)); x.scene.environment = scene.environment; x.scene.environmentIntensity = 0.75; return x;
+  const x = (late[m] = m === "data" ? buildData(hero, light) : m === "pit" ? buildPit(hero, light) : buildPodium(hero, garage.driver, light, () => (dirty = true))); x.scene.environment = scene.environment; x.scene.environmentIntensity = 0.75; return x;
 }
 const veil = (c, o) => { const e = $("#veil"); e.style.background = c; e.style.opacity = o; };
 function enter(m) {
@@ -236,7 +241,7 @@ function enter(m) {
 }
 let hudN = -1, radioN = -1;
 const place = (el, pos, on) => { tmp.copy(pos).project(camera); const ok = on && tmp.z < 1 && Math.abs(tmp.x) < 0.98 && Math.abs(tmp.y) < 0.95; el.style.opacity = ok ? 1 : 0; if (ok) el.style.transform = `translate(${((tmp.x + 1) / 2) * innerWidth}px,${((1 - tmp.y) / 2) * innerHeight}px) translate(-50%,-100%)`; };
-function setCopy(list, x) { const i = list.findIndex(([a, b]) => x >= a && x < b); if (i === copyI) return; copyI = i; const el = $("#copy"); el.style.opacity = 0; if (i >= 0) setTimeout(() => { if (copyI === i) { el.innerHTML = list[i][2]; el.style.opacity = 1; } }, calm ? 0 : 160); }
+function setCopy(list, x) { const i = list.findIndex(([a, b]) => x >= a && x < b); if (i === copyI) return; copyI = i; const el = $("#copy"); el.style.opacity = 0; document.body.classList.remove("reading"); if (i >= 0) setTimeout(() => { if (copyI === i) { el.innerHTML = list[i][2]; el.style.opacity = 1; document.body.classList.toggle("reading", !!el.querySelector(innerWidth < 701 ? ".card, .job" : ".card")); } }, calm ? 0 : 160); else setTimeout(() => { if (copyI === i) el.innerHTML = ""; }, 400); }
 function opening(g, raw) {
   garage.pose(g); const tall = innerWidth < innerHeight;
   if (look) { orbit.target.set(0, 0.5, 0); orbit.update(); camera.fov = tall ? 60 : 42; camera.clearViewOffset(); }
@@ -267,13 +272,31 @@ function special(P, now, raw) {
 }
 let formOn = false; $("#contact").inert = true;
 const radioLine = (P) => { const i = look ? -1 : RACE_RADIO.findIndex((x) => P >= x[0] && P < x[1]); if (i !== radioN) { radioN = i; say(i < 0 ? null : RACE_RADIO[i]); } };
-function jump(x) { if (look) $("#look").click(); w = toW(x); lastP = 0; if (launch.phase !== "idle") launch.phase = "idle"; scrollTo(0, w * (document.documentElement.scrollHeight - innerHeight)); read(); dirty = true; }
+function jump(x) { if (look) $("#look").click(); w = toW(x); speed = 0; lastP = 0; launch.phase = x > PIN ? "done" : "idle"; scrollTo(0, w * (document.documentElement.scrollHeight - innerHeight)); read(); dirty = true; }
+
+// The wheel moves the story by a small, even amount and never queues up more than about a screen.
+addEventListener("wheel", (e) => {
+  if (e.ctrlKey || look || $("#viewer").open || e.target.closest?.("#contact")) return; e.preventDefault(); play(false);
+  const px = Math.max(-160, Math.min(160, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1))) * 0.75, max = document.documentElement.scrollHeight - innerHeight, here = w * max, leash = innerHeight * 0.95;
+  scrollTo(0, Math.max(0, Math.min(max, Math.max(here - leash, Math.min(here + leash, scrollY + px))))); read();
+}, { passive: false });
+function play(on) { if (on === playing) return; playing = on; $("#play").textContent = on ? "Pause" : "Play"; $("#play").setAttribute("aria-pressed", on); dirty = true; }
+$("#play").onclick = () => { if (goal >= 1) jump(-1); play(!playing); };
+const stops = () => [...document.querySelectorAll("#chapters button")].map((b) => +b.dataset.x).sort((a, b) => a - b);
+$("#next").onclick = () => { const x = stops().find((s) => s > toP(w) + 0.012); play(false); jump(x ?? 8); };
+$("#prev").onclick = () => { const x = stops().reverse().find((s) => s < toP(w) - 0.03); play(false); jump(x ?? -1); };
+addEventListener("touchstart", (e) => { if (!e.target.closest?.("#drive")) play(false); }, { passive: true });
+addEventListener("keydown", (e) => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) play(false); });
+
+// Certificates open full size
+$("#copy").addEventListener("click", (e) => { const id = e.target.closest?.("[data-cert]")?.dataset.cert; if (!id) return; play(false); const i = $("#viewer img"); i.src = `/certificates/${id}.webp`; i.alt = CERTS[id]; $("#viewer p").textContent = CERTS[id]; $("#viewer").showModal(); });
+$("#viewer").addEventListener("click", (e) => { if (e.target === $("#viewer") || e.target.closest("button")) $("#viewer").close(); });
 
 // Tap the odd point out, or tap a trophy
 addEventListener("pointerdown", (e) => {
-  if (look || e.target.closest?.("header, a, button, #contact")) return; const near = (q) => { tmp.copy(q).project(camera); return tmp.z < 1 ? Math.hypot(((tmp.x + 1) / 2) * innerWidth - e.clientX, ((1 - tmp.y) / 2) * innerHeight - e.clientY) : 1e9; };
+  if (look || e.target.closest?.("header, a, button, #contact, dialog")) return; const near = (q) => { tmp.copy(q).project(camera); return tmp.z < 1 ? Math.hypot(((tmp.x + 1) / 2) * innerWidth - e.clientX, ((1 - tmp.y) / 2) * innerHeight - e.clientY) : 1e9; };
   if (mode === "data" && !late.data.found() && toP(w) > 2.3 && toP(w) < 2.62 && near(late.data.bad) < 34) { late.data.find(); setFound(); if (sound && soundOn) sound.play("ping"); const el = $("#copy"); copyI = -3; el.innerHTML = "<h2>You found it.</h2><p>Before the system did. Keep scrolling.</p>"; el.style.opacity = 1; copyI = COPY.findIndex(([a, b]) => toP(w) >= a && toP(w) < b); dirty = true; }
-  if (mode === "podium" && toP(w) < 7) { const i = late.podium.cups.findIndex((c) => near(tmp2.copy(c.position).setY(1.22)) < 70); if (i >= 0) { late.podium.spin(i); if (sound && soundOn) sound.play("ping"); const at = toW(6.31 + i * 0.146); scrollTo({ top: at * (document.documentElement.scrollHeight - innerHeight), behavior: "auto" }); dirty = true; } }
+  if (mode === "podium" && toP(w) < 7) { const i = late.podium.cups.findIndex((c) => near(tmp2.copy(c.position).setY(1.22)) < 70); if (i >= 0) { late.podium.spin(i); if (sound && soundOn) sound.play("ping"); const at = toW(trophyAt(i)); scrollTo({ top: at * (document.documentElement.scrollHeight - innerHeight), behavior: "auto" }); dirty = true; } }
 }); const tmp2 = v(0, 0, 0);
 $("#copy").addEventListener("pointerover", (e) => { const c = e.target.dataset?.ch; document.querySelectorAll("#chapters button").forEach((b) => b.classList.toggle("lit", !!c && b.textContent === c)); });
 $("#copy").addEventListener("pointerout", () => document.querySelectorAll("#chapters .lit").forEach((b) => b.classList.remove("lit")));
@@ -301,12 +324,15 @@ function draw(raw) {
   if (frames === 2) { lamps.forEach((l) => l.classList.add("on")); setTimeout(() => $("#load").classList.add("done"), 250); }
 }
 addEventListener("pointermove", (e) => { if (!inGarage || toP(w) > -0.73 || e.pointerType === "touch") return; garage.setHead((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); dirty = true; }, { passive: true });
-$("#chapters").innerHTML = [...CHAPTERS.map(([n, g]) => [n, g - 1]), ["Race", 0.006], ["Pit wall", 1.05], ["Fault", 2.03], ["Pit stop", 3.1], ["Journey", 4.04], ["Trophies", 6.12], ["Contact", 7.6]].map(([n, x]) => `<button type="button" data-x="${x}">${n}</button>`).join("");
+$("#chapters").innerHTML = [...CHAPTERS.map(([n, g]) => [n, g - 1]), ["Race", 0.006], ["RaceMind AI", 0.71], ["Upthrust", 1.06], ["Bonami", 1.62], ["Anomaly Detection", 2.7], ["Skills", 3.1], ["Journey", 4.04], ["Certificates", 6.3], ["Contact", 7.6]].map(([n, x]) => `<button type="button" data-x="${x}">${n}</button>`).join("");
 $("#chapters").onclick = (e) => { const x = e.target.dataset.x; if (x === undefined) return; jump(+x); };
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000), raw = now - last; last = now;
-  w += (goal - w) * (calm ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(goal - w) < 2e-5) w = goal;
+  // Travel: a soft spring towards where the visitor scrolled, with a speed limit so a hard flick never skips a scene.
+  if (playing) { goal = Math.min(1, goal + (dt * PACE * 0.42) / LENGTH); scrollTo(0, goal * (document.documentElement.scrollHeight - innerHeight)); if (goal >= 1) play(false); dirty = true; }
+  const far = Math.abs(goal - w) * LENGTH; if (calm) w = goal;
+  else { const top = ((PACE + Math.max(0, far - 1.2) * 0.9) / LENGTH), h = Math.min(dt, 0.05); speed += (30 * (goal - w) - 11 * speed) * h; speed = Math.max(-top, Math.min(top, speed)); const was = goal - w; w += speed * h; if ((goal - w) * was < 0 || (Math.abs(goal - w) < 5e-5 && Math.abs(speed) < 4e-4)) { w = goal; speed = 0; } }
   const P = toP(w), here = modeOf(P); if (here !== mode) enter(here); if (here === "garage") return opening(P + 1, raw); if (here !== "track") { p = P; lastP = P; return special(P, now, raw); }
   p = P; rush.uniforms.g.value = calm ? 0 : ss(2.02, 2.2, p) * (p < 2.21 ? 1 : 0); rush.uniforms.t.value = p * 260; veil(p > 5.9 ? "#000" : "#eef2ff", p > 5.9 ? ss(5.95, 6, p) : p > 3.9 ? 1 - ss(4, 4.03, p) : 1 - ss(0, 0.012, p));
   // --- The start. The page waits here until the visitor launches, or moves on.
@@ -353,7 +379,7 @@ function frame(now) {
   $("#hint").style.opacity = 0; camera.clearViewOffset();
   draw(raw);
 }
-if (location.search.includes("debug")) window.__race = { set: (x) => { scrollTo(0, x * (document.documentElement.scrollHeight - innerHeight)); launch.phase = "done"; read(); w = goal; dirty = true; }, launch, sound: () => sound, toP, toW, at: (x) => __race.set(toW(x)), late, info: () => ({ p, t: raceTime(p), speed: pose.speed, ratio, light, ms: window.__ms, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, ghostTris: gGeo.attributes.position.count / 3 }), THREE, scene, camera, heroPose, orbit, composer, renderer, key, ratio: (r) => { ratio = r; resize(); } };
+if (location.search.includes("debug")) window.__race = { set: (x) => { scrollTo(0, x * (document.documentElement.scrollHeight - innerHeight)); launch.phase = "done"; read(); w = goal; speed = 0; dirty = true; }, launch, sound: () => sound, where: () => w * LENGTH, toP, toW, at: (x) => __race.set(toW(x)), late, info: () => ({ p, t: raceTime(p), speed: pose.speed, ratio, light, ms: window.__ms, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, ghostTris: gGeo.attributes.position.count / 3 }), THREE, scene, camera, heroPose, orbit, composer, renderer, key, ratio: (r) => { ratio = r; resize(); } };
 // Draw only while something moves, at 60 to 75 frames a second. Constant redrawing makes laptops hot, and then slow.
 renderer.setRenderTarget(composer.renderTarget2); { const c = renderer.compileAsync(garage.scene, camera).catch(() => {}); renderer.setRenderTarget(null); await Promise.race([c, new Promise((r) => setTimeout(r, 6000))]); }
 renderer.info.autoReset = false; let idle = false;

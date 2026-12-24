@@ -6,6 +6,7 @@ import { wheel } from "./car.js";
 import { buildDriver } from "./driver.js";
 import { tex, FONT, drawMark, drawNumber, RED, BONE, INK } from "./decals.js";
 import { ss } from "./garage.js";
+import { inProject, projectCard, trophyCopy, TROPHIES, UPTHRUST, BONAMI, CERTS } from "./content.js";
 const V = (x, y, z) => new THREE.Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
 const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -24,52 +25,61 @@ export function lateTime(p, T_MAX) {
 // --- Text
 const S = (list) => list.map(([t, ch]) => (ch ? `<button type="button" class="skill" data-ch="${ch}">${t}</button>` : `<span class="skill">${t}</span>`)).join("");
 export const TYRES = [
-  ["AI & automation", [["CrewAI", "Pit wall"], ["LangChain"], ["Claude API", "Pit wall"], ["OpenAI API"], ["n8n", "Pit wall"], ["MCP", "Pit wall"], ["RAG"], ["Reinforcement learning", "Race"]]],
-  ["Languages", [["Python", "Race"], ["TypeScript", "Fault"], ["JavaScript"], ["C++"]]],
-  ["Backend & data", [["FastAPI", "Scan"], ["Node.js"], ["PyTorch", "Race"], ["Pandas"], ["scikit-learn", "Scan"], ["PostgreSQL"], ["MongoDB"]]],
-  ["Frontend & DevOps", [["Next.js", "Scan"], ["React"], ["Tailwind CSS"], ["Docker"], ["Git"], ["Vercel"], ["Railway"]]],
+  ["AI & automation", [["CrewAI", "Upthrust"], ["LangChain"], ["Claude API", "Upthrust"], ["OpenAI API"], ["n8n", "Upthrust"], ["MCP", "Upthrust"], ["RAG"], ["Reinforcement learning", "RaceMind AI"]]],
+  ["Languages", [["Python", "RaceMind AI"], ["TypeScript", "Anomaly Detection"], ["JavaScript"], ["C++"]]],
+  ["Backend & data", [["FastAPI", "Vehicle Console"], ["Node.js"], ["PyTorch", "RaceMind AI"], ["Pandas"], ["scikit-learn", "Vehicle Console"], ["PostgreSQL"], ["MongoDB"]]],
+  ["Frontend & DevOps", [["Next.js", "Vehicle Console"], ["React"], ["Tailwind CSS"], ["Docker"], ["Git"], ["Vercel"], ["Railway"]]],
 ];
 export const BOARDS = [["2023", "Started B.Tech in AI & Data Science, ADGIPS Delhi"], ["2025", "AI Engineer Intern, Upthrust.io"], ["Nov 2025", "Published research on AI agents that run ad campaigns (IJPREMS)"], ["2026", "Head of AWAAZ, the college cultural society"], ["Sep 2026", "Operations Analyst Intern, Bonami Software. Fixing client software and building automations."], ["Oct 2026", "3 bug fixes merged into REA, an open source project"]];
 const BOARD_S = [656, 690, 724, 772, 806, 840];
-export const TROPHIES = [
-  ["Research paper", "AI Agent for Autonomous Digital Ad Campaign Management: Multi-Agent Systems & LLMs for Real-Time Optimization", "IJPREMS, peer reviewed. Vol. 05, Issue 11, Nov 2025."],
-  ["ProoV certificates", "Predictive Maintenance. Automotive Safety. Machine Learning for Automotive.", "June and July 2026."],
-  ["Smart India Hackathon 2026", "Cleared the internal round and built the hardware with a Raspberry Pi and sensors.", "Team Citadel."],
-  ["Hackathons", "Hack Quanta 2025, Build Wars and Vedathon.", ""],
-  ["Open source", "3 bug fixes merged into REA (Reverse Engineer Anything).", "October 2026.", ["See the fixes", "https://github.com/morluto/rea/pulls?q=is:pr+is:merged+author:shubhamahuja9999"]],
-];
+/** Scroll length of one trophy, and where trophy i sits in the story. */
+export const TSTEP = 0.73 / TROPHIES.length, trophyAt = (i) => 6.24 + (i + 0.5) * TSTEP;
 const crossing = (s) => { for (let t = T_PIT; t < GHOST_END; t += 0.01) if (heroPose(t).s >= s) return 4 + (t - T_PIT) / (T_LINE - T_PIT); return 5; };
 const cross = BOARD_S.map(crossing);
-const fault = (found) => `<h2>Anomaly Detection Pipeline</h2><p>Finds the one bad signal among 100K+ events a day.</p><p>Detection time: <s>2 hours</s> <b>4 minutes</b>. Precision 89%.</p><p>Python, GeoPandas, TypeScript</p>${links(["See it live", "https://anomalyy.vercel.app/"], ["See the code", "https://github.com/shubhamahuja9999/anomaly-detection-pipeline"])}${found ? "<small>You spotted it before the system did.</small>" : ""}`;
+const fault = (found) => projectCard("anomaly", found ? "<small>You spotted the bad point before the system did.</small>" : "");
 export const LATE_COPY = [
-  [1.04, 1.5, "<h2>AI Engineer Intern, Upthrust.io</h2><p>Jun 2025 to Sep 2025</p><p>3 multi-agent systems reading 500+ ad campaigns a day. 65% less time spent on manual analysis.</p>"],
-  [1.52, 1.98, "<h2>Three agent teams, one clean answer.</h2><p>10K+ metrics a day through Google Ads pipelines. 200+ automated processes a month across 6+ platforms.</p><p>CrewAI, Claude via MCP, n8n, Google Ads API</p>"],
-  [2.03, 2.3, "<h2>Something is wrong.</h2>"],
-  [2.32, 2.62, "<h2>One of these points does not belong.</h2><p>Can you tap it before the system finds it?</p>"],
-  [2.64, 2.995, fault(false)],
+  [1.03, 1.55, UPTHRUST],
+  [1.58, 1.985, BONAMI],
+  [2.03, 2.3, inProject("anomaly", "<h2>Something is wrong.</h2>")],
+  [2.32, 2.62, inProject("anomaly", "<h2>One of these points does not belong.</h2><p>Can you tap it before the system finds it?</p>")],
+  [2.66, 2.995, fault(false)],
   ...TYRES.map(([t, l], i) => [3.05 + i * 0.2, 3.235 + i * 0.2, `<h2>${t.replace("&", "&amp;")}</h2><div class="skills">${S(l)}</div>`]),
   ...BOARDS.map(([y, t], i) => [i ? cross[i - 1] + 0.012 : 4.03, cross[i] + 0.01, `<h2>${y}</h2><p class="big">${t.replace("&", "&amp;")}</p>`]),
   [5.42, 5.985, "<h2>P1. You beat his AI by a nose.</h2><p>And the untrained one? Still looking for the first corner.</p>"],
-  ...TROPHIES.map(([a, b, c, l], i) => [6.24 + i * 0.146, 6.38 + i * 0.146, `<h2>${a}</h2><p class="big">${b.replace("&", "&amp;")}</p>${c ? `<p>${c}</p>` : ""}${l ? links(l) : ""}`]),
+  ...TROPHIES.map((t, i) => [6.24 + i * TSTEP, 6.24 + (i + 0.97) * TSTEP, trophyCopy(t)]),
 ];
-export const setFound = () => { LATE_COPY.find((c) => c[0] === 2.64)[2] = fault(true); };
-export const LATE_RADIO = [[1.3, 1.62, "Engineer", "Three agent teams on the wall. They already have your strategy."], [2.06, 2.2, "99", "Something's off at the rear."], [2.72, 2.95, "Engineer", "Found it. Rear left. Box, box."], [5.42, 5.68, "Engineer", "That's P1. You beat your own AI."], [5.7, 5.95, "99", "Next version will be faster."]];
+export const setFound = () => { LATE_COPY.find((c) => c[0] === 2.66)[2] = fault(true); };
+export const LATE_RADIO = [[1.28, 1.52, "Engineer", "Three agent teams on the wall. They already have your strategy."], [2.06, 2.2, "99", "Something's off at the rear."], [2.72, 2.95, "Engineer", "Found it. Rear left. Box, box."], [5.42, 5.68, "Engineer", "That's P1. You beat your own AI."], [5.7, 5.95, "99", "Next version will be faster."]];
 export const LATE_CUES = [[2.02, "alarm"], [2.1, "alarm"], [2.62, "ping"], [2.9, "clunk"], [3.862, "gun"], [3.905, "clunk"], [3.925, "whoosh"], [6.02, "cheer"], [7.05, "snap"]];
 
 // --- Scene 7: added to the track, on the inside of the long straight
 export function addWall(scene, light) {
   const std = (o) => new THREE.MeshStandardMaterial(o), root = new THREE.Group(); scene.add(root);
   const M = (s, lat, y = 0) => { const a = at(s, lat, y); return new THREE.Matrix4().makeRotationY(Math.atan2(-a.dir.x, -a.dir.z)).setPosition(a.p); }; // local -Z = racing direction, +X = track side (right)
-  const add = (g, m) => { const o = new THREE.Mesh(g, m); root.add(o); return o; }, dark = [], red = [], steel = [], screens = [], agents = [], hubs = [];
+  const add = (g, m) => { const o = new THREE.Mesh(g, m); root.add(o); return o; }, dark = [], red = [], steel = [], screens = [], agents = [], hubs = [], signs = [];
   for (const s of [543, 571, 599]) {
     const m = M(s, 11); const put = (list, g) => list.push(g.applyMatrix4(m));
     put(dark, box(3.4, 0.24, 17, 0, 0.12)); put(dark, box(0.7, 0.95, 15, 1.1, 0.7)); put(steel, box(0.95, 0.05, 15.2, 1.05, 1.19)); put(dark, box(4, 0.16, 17.4, -0.1, 3.5)); put(red, box(0.06, 0.34, 17.4, 1.9, 3.5)); for (const z of [-8, 0, 8]) for (const x of [-1.5, 1.6]) put(steel, box(0.09, 3.3, 0.09, x, 1.85, z));
     for (let i = 0; i < 9; i++) { const z = -6.4 + i * 1.6; put(dark, box(0.06, 0.62, 1.3, 1.32, 1.66, z)); put(screens, new THREE.PlaneGeometry(1.2, 0.54).rotateY(-Math.PI / 2).translate(1.28, 1.66, z)); }
+    signs.push(new THREE.PlaneGeometry(9, 0.62).rotateY(Math.PI / 2).translate(1.94, 3.98, 0).applyMatrix4(m), new THREE.PlaneGeometry(9, 0.62).rotateY(-Math.PI / 2).translate(-2.12, 3.98, 0).applyMatrix4(m));
     for (const z of [-4.8, 0, 4.8]) agents.push(m.clone().multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(-0.1, 0.24, z))); hubs.push(V(0.1, 1.75, 0).applyMatrix4(m));
   }
+  const sign = (t, big, col) => new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: tex(1024, 72, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); c.fillStyle = BONE; c.font = FONT(big); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(t, w / 2, h / 2 + 4, w - 40); }) });
+  add(mergeGeometries(signs), sign("INTERNSHIP: UPTHRUST.IO", 54, INK));
+
+  // Second internship: a team at a wall of client issues, turning from red to green as they are fixed
+  const bm = M(636, 11), solid = [], trousers = [], skinG = []; const pb = (list, g) => list.push(g.applyMatrix4(bm)); pb(dark, box(5.4, 0.24, 13, -0.4, 0.12)); pb(dark, box(5.6, 0.16, 13.4, -0.4, 4.5)); for (const z of [-6.2, 6.2]) for (const x of [-2.9, 2]) pb(steel, box(0.1, 4.3, 0.1, x, 2.35, z)); pb(dark, box(0.12, 2.75, 9.3, 1.95, 2.35, 0)); for (const z of [-3, 0, 3]) { pb(dark, box(0.8, 0.8, 1.9, 0.2, 0.64, z)); pb(steel, box(0.9, 0.05, 2, 0.2, 1.06, z)); }
+  add(mergeGeometries([new THREE.PlaneGeometry(9, 0.62).rotateY(Math.PI / 2).translate(2.46, 4.98, 0).applyMatrix4(bm), new THREE.PlaneGeometry(9, 0.62).rotateY(-Math.PI / 2).translate(-3.24, 4.98, 0).applyMatrix4(bm)]), sign("INTERNSHIP: BONAMI SOFTWARE", 54, RED));
+  const words = ["CLIENT ISSUE", "BUG", "FEATURE", "AUTOMATION"], board = (done) => tex(1536, 448, (c, w, h) => { c.fillStyle = "#07090c"; c.fillRect(0, 0, w, h); for (let r = 0; r < 4; r++) for (let k = 0; k < 8; k++) { const x = 10 + k * 191, y = 8 + r * 109, t = words[(k * 3 + r * 5 + ((k * r) % 3)) % 4]; c.fillStyle = done ? "#0d4a2b" : "#4a0d14"; c.fillRect(x, y, 179, 98); c.fillStyle = done ? "#3ddc84" : "#ff4d5a"; c.fillRect(x, y, 8, 98); c.fillStyle = BONE; c.font = '700 21px "Saira Variable",Arial'; c.fillText(t, x + 20, y + 40); c.font = '600 19px "Saira Variable",Arial'; c.fillStyle = done ? "#8ef0b9" : "#ff9aa2"; c.fillText(done ? "Done" : "Open", x + 20, y + 74); } });
+  const fix = new THREE.ShaderMaterial({ uniforms: { a: { value: board(false) }, b: { value: board(true) }, k: { value: 0 } }, vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform sampler2D a,b;uniform float k;varying vec2 u;void main(){vec2 c=floor(u*vec2(8.,4.));float h=fract(sin(dot(c,vec2(12.98,78.23)))*43758.5);gl_FragColor=texture2D(a,u);if(h<k)gl_FragColor=texture2D(b,u);gl_FragColor.rgb*=1.15;}" });
+  add(new THREE.PlaneGeometry(9.1, 2.6).rotateY(-Math.PI / 2).translate(1.87, 2.35, 0).applyMatrix4(bm), fix);
   add(mergeGeometries(dark), std({ color: "#15171b", roughness: 0.6 })); add(mergeGeometries(red), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.06, 0.1) })); add(mergeGeometries(steel), std({ color: "#7e848f", roughness: 0.4, metalness: 0.7 }));
   add(mergeGeometries(screens), new THREE.MeshBasicMaterial({ map: tex(512, 230, (c, w, h) => { c.fillStyle = "#04121f"; c.fillRect(0, 0, w, h); c.strokeStyle = "#4fb4ff"; c.lineWidth = 5; for (let k = 0; k < 3; k++) { c.beginPath(); for (let i = 0; i <= 24; i++) c[i ? "lineTo" : "moveTo"](20 + i * 14, 40 + k * 65 + rnd() * 34); c.stroke(); } c.fillStyle = "#3ddc84"; for (let i = 0; i < 7; i++) c.fillRect(390, 24 + i * 28, 30 + rnd() * 70, 14); }) }));
   const body = mergeGeometries([new THREE.CapsuleGeometry(0.2, 0.42, 8, 20).translate(0, 1.0, 0), new THREE.SphereGeometry(0.155, 22, 16).translate(0, 1.6, 0.02), ...[-1, 1].flatMap((s) => [new THREE.CapsuleGeometry(0.06, 0.32, 6, 12).rotateX(-0.9).translate(s * 0.26, 1.08, 0.2), new THREE.CapsuleGeometry(0.052, 0.3, 6, 12).rotateX(-1.6).translate(s * 0.22, 0.98, 0.48)]), new THREE.CylinderGeometry(0.2, 0.07, 0.6, 20, 1, true).translate(0, 0.42, 0)]);
+  for (const [z, turn] of [[-3.1, 0.25], [0.2, -0.2], [2.9, 0.1]]) { const at3 = new THREE.Matrix4().makeRotationY(Math.PI / 2 + turn).setPosition(-0.62, 0.24, z), put = (list, g) => list.push((g.index ? g.toNonIndexed() : g).applyMatrix4(at3).applyMatrix4(bm));
+    put(solid, new THREE.CapsuleGeometry(0.185, 0.36, 8, 20).scale(1.05, 1, 0.72).translate(0, 1.14, 0)); for (const s of [-1, 1]) { put(solid, new THREE.CapsuleGeometry(0.058, 0.26, 6, 12).rotateX(-0.35).rotateZ(s * 0.12).translate(s * 0.255, 1.2, 0.05)); put(solid, new THREE.CapsuleGeometry(0.048, 0.26, 6, 12).rotateX(-1.45).translate(s * 0.23, 1.0, 0.25)); put(trousers, new THREE.CapsuleGeometry(0.08, 0.66, 6, 14).translate(s * 0.1, 0.46, 0)); put(trousers, new THREE.CapsuleGeometry(0.055, 0.14, 6, 12).rotateX(Math.PI / 2).translate(s * 0.1, 0.055, 0.06)); put(skinG, new THREE.SphereGeometry(0.05, 12, 10).translate(s * 0.22, 0.99, 0.42)); }
+    put(skinG, new THREE.SphereGeometry(0.128, 24, 18).scale(0.92, 1.12, 0.98).translate(0, 1.66, 0)); put(skinG, new THREE.CylinderGeometry(0.055, 0.06, 0.12, 14).translate(0, 1.5, 0)); put(trousers, new THREE.SphereGeometry(0.137, 24, 14, 0, TAU, 0, 1.5).scale(0.96, 1.14, 1.04).rotateX(-0.42).translate(0, 1.67, -0.01)); }
+  add(mergeGeometries(solid), std({ color: "#c9c4b8", roughness: 0.8 })); add(mergeGeometries(trousers), std({ color: "#1a1c22", roughness: 0.8 })); add(mergeGeometries(skinG), std({ color: "#a86f4b", roughness: 0.6 }));
   const glow = glowShader("#4aa8ff"), crowd = new THREE.InstancedMesh(body, glow, agents.length); agents.forEach((m, i) => crowd.setMatrixAt(i, m)); crowd.frustumCulled = false; crowd.renderOrder = 6; root.add(crowd);
 
   // 520 small ad screens behind the wall
@@ -82,7 +92,7 @@ export function addWall(scene, light) {
   const nIn = light ? 900 : 2200, near = (p) => hubs.reduce((a, b) => (a.distanceTo(p) < b.distanceTo(p) ? a : b));
   const inn = flow(nIn, (i) => { const a = from[(i * 7) % N], h = near(a), e = h.clone().add(V(gauss() * 1.4, gauss() * 0.3, gauss() * 1.4)); return [a, a.clone().lerp(e, 0.55).add(V(0, 1.6 + rnd(), 0)), e]; }, "#5fb8ff", 0.085);
   const outF = flow(light ? 260 : 520, (i) => { const h = hubs[i % 3].clone().add(V(gauss() * 0.08, 0.1 + gauss() * 0.06, gauss() * 0.08)); return [h, h, h]; }, "#ff4d5a", 0.13); outF.uniforms.out.value = 1;
-  return { root, update(p, car) { root.visible = p > 0.62 && p < 2.25; inn.uniforms.t.value = p * 9; outF.uniforms.t.value = p * 13; outF.uniforms.car.value.copy(car).setY(0.95); } };
+  return { root, update(p, car) { root.visible = p > 0.62 && p < 2.25; fix.uniforms.k.value = ss(1.58, 1.93, p) * 1.02; inn.uniforms.t.value = p * 9; outF.uniforms.t.value = p * 13; outF.uniforms.car.value.copy(car).setY(0.95); } };
 }
 
 // --- Scene 10: six lit bridges over the last part of the lap
@@ -169,7 +179,7 @@ export function buildPit(hero, light) {
 }
 
 // --- Scenes 11 and 12: podium and radio
-export function buildPodium(hero, d, light) {
+export function buildPodium(hero, d, light, onReady) {
   const { scene, hemi, key } = room("#050507", 0.03, light, 0.95, 2.6); key.position.set(-2.4, 6.5, 6); Object.assign(key.shadow.camera, { left: -5, right: 7, top: 5, bottom: -5 });
   const std = (o) => new THREE.MeshStandardMaterial(o), phys = (o) => new THREE.MeshPhysicalMaterial(o), add = (g, m, p = scene, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = true; p.add(o); return o; };
   add(new THREE.PlaneGeometry(40, 26).rotateX(-Math.PI / 2), std({ color: "#131418", roughness: 0.28, metalness: 0.3 }), scene, false); add(new THREE.PlaneGeometry(30, 7).translate(0, 3.5, -5.2), std({ color: "#1d2026", roughness: 0.7 }), scene, false);
@@ -185,20 +195,26 @@ export function buildPodium(hero, d, light) {
     const g = new THREE.Group(); g.rotation.x = 0.95; g.position.y = 0.2; cups[2].add(g); add(box(0.4, 0.012, 0.27), std({ color: "#0f6b3c", roughness: 0.5 }), g); const chip = std({ color: "#17181b", roughness: 0.4 }); add(mergeGeometries([box(0.075, 0.016, 0.075, -0.05, 0.014, 0), box(0.05, 0.014, 0.04, 0.06, 0.013, 0.05), box(0.03, 0.012, 0.05, -0.13, 0.012, 0.04), box(0.3, 0.03, 0.024, -0.03, 0.02, -0.115)]), chip, g); add(mergeGeometries([box(0.07, 0.055, 0.055, 0.18, 0.033, -0.085), box(0.07, 0.055, 0.055, 0.18, 0.033, -0.015), box(0.07, 0.05, 0.06, 0.18, 0.031, 0.075)]), silver, g); const pins = []; for (let i = 0; i < 20; i++) for (const z of [-0.12, -0.108]) pins.push(box(0.004, 0.03, 0.004, -0.17 + i * 0.0148, 0.045, z)); add(mergeGeometries(pins), gold, g); add(new THREE.SphereGeometry(0.012, 12, 8).translate(-0.17, 0.018, 0.11), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 4, 0.8) }), g);
     for (const [x, y, c] of [[-0.19, 0.3, "#2a6fd0"], [0.2, 0.33, "#2a6fd0"]]) { const h = new THREE.Group(); h.position.set(x, y - 0.18, 0.12); cups[2].add(h); add(box(0.13, 0.06, 0.012), std({ color: c, roughness: 0.5 }), h); for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.023, 0.023, 0.035, 20).rotateX(Math.PI / 2).translate(s * 0.034, 0, 0.022), silver, h); add(new THREE.CylinderGeometry(0.006, 0.006, y - 0.18, 8).translate(0, -(y - 0.18) / 2, -0.01), silver, h); } add(box(0.12, 0.13, 0.1, 0, 0.065, -0.03), black, cups[2]); }
   { const prof = [[0.001, 0], [0.1, 0], [0.105, 0.02], [0.05, 0.045], [0.022, 0.09], [0.024, 0.13], [0.07, 0.17], [0.125, 0.25], [0.14, 0.36], [0.148, 0.4], [0.138, 0.4], [0.115, 0.26], [0.001, 0.19]].map(([x, y]) => new THREE.Vector2(x, y)); add(new THREE.LatheGeometry(prof, 56), gold, cups[3]); for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.52, c = new THREE.CatmullRomCurve3([V(0.125, 0.36, 0), V(0.21, 0.36, 0), V(0.215, 0.27, 0), V(0.1, 0.205, 0)]), t = new THREE.TubeGeometry(c, 30, 0.011, 10); t.rotateY(a); add(t, gold, cups[3]); } }
-  { const g = cups[4], n = [V(-0.13, 0.42, 0), V(-0.13, 0.12, 0), V(0.13, 0.32, 0)]; add(new THREE.TubeGeometry(new THREE.LineCurve3(n[0], n[1]), 2, 0.017, 14), silver, g); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([n[2], V(0.12, 0.24, 0), V(0.0, 0.2, 0), V(-0.12, 0.17, 0)]), 40, 0.017, 14), silver, g); n.forEach((p, i) => add(new THREE.TorusGeometry(0.045, 0.018, 16, 36).translate(p.x, p.y, 0), i === 2 ? red : gold, g)); add(new THREE.CylinderGeometry(0.1, 0.13, 0.05, 36).translate(-0.03, 0.025, 0), black, g); add(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 10).translate(-0.13, 0.065, 0), silver, g); }
+  { const g = cups[4], star = new THREE.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.05 : 0.115, q = (i / 10) * TAU + Math.PI / 2; star[i ? "lineTo" : "moveTo"](Math.cos(q) * r, Math.sin(q) * r); } add(new THREE.ExtrudeGeometry(star, { depth: 0.03, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }).translate(0, 0.32, -0.015), gold, g); add(new THREE.CylinderGeometry(0.02, 0.05, 0.2, 24).translate(0, 0.13, 0), silver, g); add(new THREE.CylinderGeometry(0.1, 0.12, 0.05, 36).translate(0, 0.025, 0), black, g); }
+  { const g = cups[5], n = [V(-0.13, 0.42, 0), V(-0.13, 0.12, 0), V(0.13, 0.32, 0)]; add(new THREE.TubeGeometry(new THREE.LineCurve3(n[0], n[1]), 2, 0.017, 14), silver, g); add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([n[2], V(0.12, 0.24, 0), V(0.0, 0.2, 0), V(-0.12, 0.17, 0)]), 40, 0.017, 14), silver, g); n.forEach((p, i) => add(new THREE.TorusGeometry(0.045, 0.018, 16, 36).translate(p.x, p.y, 0), i === 2 ? red : gold, g)); add(new THREE.CylinderGeometry(0.1, 0.13, 0.05, 36).translate(-0.03, 0.025, 0), black, g); add(new THREE.CylinderGeometry(0.014, 0.014, 0.05, 10).translate(-0.13, 0.065, 0), silver, g); }
+  // The real certificates, framed behind each trophy
+  const loader = new THREE.TextureLoader(), frameM = std({ color: "#c9a45a", roughness: 0.35, metalness: 0.6 });
+  const groups = TROPHIES.map(() => { const g = new THREE.Group(); scene.add(g); return g; });
+  TROPHIES.forEach((t, i) => t[3].forEach((id, k, all) => { const holder = new THREE.Group(), n = all.length, m = std({ color: "#ffffff", roughness: 0.75, emissive: "#ffffff", emissiveIntensity: 0.12 }); holder.position.set(X(i) + (k - (n - 1) / 2) * 0.66, 1.8 + (n > 2 && k === 1 ? 0.07 : 0), Z - 0.42 - (k === 1 ? 0 : 0.05)); holder.rotation.y = -(k - (n - 1) / 2) * 0.22; groups[i].add(holder);
+    loader.load(`/certificates/${id}-small.webp`, (map) => { map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; m.map = m.emissiveMap = map; m.needsUpdate = true; const r = map.image.width / map.image.height, w = r > 1 ? 0.56 : 0.44, h = w / r; add(new THREE.BoxGeometry(w + 0.035, h + 0.035, 0.018), frameM, holder); add(new THREE.PlaneGeometry(w, h).translate(0, 0, 0.0105), m, holder, false); add(new THREE.CylinderGeometry(0.008, 0.008, 1.0, 8).translate(0, -0.6, -0.02), silver, holder); onReady?.(); }); }));
   // Confetti
   const CN = light ? 160 : 340, conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.03, 0.05), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CN), cd = [], col = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); for (let i = 0; i < CN; i++) { cd.push([(rnd() - 0.35) * 9, rnd() * 5, -2 + rnd() * 4.4, rnd() * 9, 0.7 + rnd() * 0.7]); conf.setColorAt(i, col.set(["#c40a1a", "#c40a1a", "#d8d2c6", "#7a1018", "#8c8f96"][i % 5])); } conf.frustumCulled = false; scene.add(conf);
   // Handheld radio
   const radio = new THREE.Group(); scene.add(radio); add(new THREE.CapsuleGeometry(0.03, 0.1, 6, 16).scale(1.05, 1, 0.62), black, radio); add(new THREE.CylinderGeometry(0.006, 0.0075, 0.12, 10).translate(-0.017, 0.135, 0), black, radio); add(new THREE.CylinderGeometry(0.0075, 0.0075, 0.018, 12).translate(0.016, 0.085, 0), silver, radio); add(new THREE.PlaneGeometry(0.036, 0.02).translate(0, 0.04, 0.0192), new THREE.MeshBasicMaterial({ map: tex(180, 100, (c) => { c.fillStyle = "#1a0306"; c.fillRect(0, 0, 180, 100); drawNumber(c, 34, 22, 56, "#ff4a56"); }) }), radio, false); add(mergeGeometries([0, 1, 2, 3, 4].map((i) => box(0.032, 0.0022, 0.002, 0, 0.012 - i * 0.008, 0.0188))), silver, radio);
 
   const spin = TROPHIES.map(() => 0); let spinning = -1, spinT = 0; const HOME = V(0, stepY, 0);
-  const stops = [[0.2, V(-0.04, 1.86, 1.35), V(0, 1.8, 0), 34, -0.3], [0.262, V(1.3, 1.75, 5.9), V(1.35, 1.35, -0.6), 44, 0, V(0.2, 1.9, 4.2), 0.12], ...TROPHIES.map((_, i) => [0.386 + i * 0.146, V(X(i) - 0.05, 1.5, Z + 1.55), V(X(i), 1.2, Z), 38, -0.42, null, i ? 0.028 : 0.045]), [1.4, V(-0.1, 1.72, 2.3), V(-0.12, 1.58, 0), 38, 0, V(1.6, 1.8, 3.4), 0.03]]; stops[6][0] = 0.985;
+  const stops = [[0.2, V(-0.04, 1.86, 1.35), V(0, 1.8, 0), 34, -0.3], [0.262, V(2.0, 1.85, 6.6), V(2.05, 1.4, -0.6), 46, 0, V(0.2, 1.9, 4.2), 0.12], ...TROPHIES.map((_, i) => [0.24 + (i + 1) * TSTEP, V(X(i) - 0.05, 1.72, Z + 2.45), V(X(i), 1.55, Z), 40, -0.56, null, i ? 0.028 : 0.045]), [1.4, V(-0.1, 1.72, 2.3), V(-0.12, 1.58, 0), 38, 0, V(1.6, 1.8, 3.4), 0.03]]; stops[stops.length - 2][0] = 0.985;
   return { scene, cups, spin(i) { spinning = i; spinT = performance.now(); }, pose(u, now) { // u: 0..2, trophies then radio
       if (d.root.parent !== scene) scene.add(d.root); const r = d.root, ask = ss(1.02, 1.2, u), H = d.helmet; r.visible = d.legs.visible = d.face.visible = d.hair.visible = H.group.visible = H.chin.visible = true; H.liner.visible = true; H.glass.opacity = 0.97; H.glass.depthWrite = true; d.hair.scale.set(1, 1, 1); r.position.copy(HOME); r.rotation.set(0, 0.04, 0);
       H.group.rotation.order = "XYZ"; H.group.position.set(0.3, 1.1, 0.12); H.group.rotation.set(0, 0.5, -0.25); H.open(1); d.reach(1, V(0.42, 1.0, 0.29), V(-0.55, -0.1, 0.7), V(-0.7, 0.5, -0.6), V(0.7, -0.35, -0.75), 0);
       const wave = 1 - ss(0.2, 0.3, u), hand = V(mix(mix(-0.3, -0.43, wave), -0.33, ask), mix(mix(0.92, 1.72, wave), 1.26, ask), mix(mix(0.09, 0.16, wave), 0.46, ask)); d.reach(-1, hand, V(mix(mix(0.1, -0.15 + 0.35 * Math.sin(u * 60) * wave, wave), 0.15, ask), mix(mix(-1, 1, wave), 0.9, ask), mix(0.15, 0.45, ask)), V(mix(0.6, 0.8, ask), 0, mix(1, 0.5, ask)), V(-0.9, -0.6, -0.2), ask > 0.5 ? 1 : 0); d.face.rotation.set(0.02, 0, 0); d.eyes.forEach((x) => x.rotation.set(0, 0, 0));
       radio.visible = ask > 0.02; radio.position.set(hand.x + 0.05, hand.y + stepY + 0.115, hand.z + 0.075); radio.rotation.set(-0.12, 0.05, 0.05);
-      const dim = 1 - 0.86 * ss(1.16, 1.4, u); hemi.intensity = 0.95 * dim; key.intensity = 2.6 * dim; scene.environmentIntensity = 0.75 * dim; logos.forEach((x) => x.material.color.setScalar(0.85 * dim * dim)); plates.forEach((x) => (x.visible = u < 0.24)); stripM.color.setRGB(1.5 * dim * dim, 0.06 * dim, 0.1 * dim);
+      const dim = 1 - 0.86 * ss(1.16, 1.4, u); hemi.intensity = 0.95 * dim; key.intensity = 2.6 * dim; scene.environmentIntensity = 0.75 * dim; logos.forEach((x) => x.material.color.setScalar(0.85 * dim * dim)); plates.forEach((x) => (x.visible = u < 0.24)); const now2 = u < 0.2 || u > 0.99 ? -1 : Math.min(TROPHIES.length - 1, Math.max(0, Math.floor((u - 0.235) / TSTEP))); groups.forEach((x, i) => (x.visible = now2 < 0 ? u < 0.2 : i === now2)); stripM.color.setRGB(1.5 * dim * dim, 0.06 * dim, 0.1 * dim);
       const f = Math.min(1, (now - spinT) / 1100); cups.forEach((c, i) => { c.rotation.y = Math.sin(u * 7 + i) * 0.22 + (i === spinning && f < 1 ? TAU * ss(0, 1, f) : 0); }); if (f >= 1) spinning = -1;
       cd.forEach(([x, y, z, a, s], i) => { const yy = (((y - u * 9 * s) % 5) + 5) % 5; m4.compose(V(x + 0.2 * Math.sin(a + u * 12), yy + 0.02, z), q.setFromEuler(e.set(a + u * 20 * s, a * 2 + u * 14, a)), V(1, 1, 1)); conf.setMatrixAt(i, m4); }); conf.instanceMatrix.needsUpdate = true; conf.visible = u < 1.1; return spinning >= 0; },
     shot: (u) => { const s = sweep(stops, u); if (u > 1) { const k = ss(1.12, 1.45, u); s.p.lerp(radio.position.clone().add(V(0.01, 0.03, 0.3)), k); s.l.lerp(radio.position.clone().add(V(0, 0.02, 0)), k); } return s; } };
