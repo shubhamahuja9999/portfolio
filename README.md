@@ -1,62 +1,24 @@
-# Shubham Ahuja — Portfolio
+# Shubham Ahuja: portfolio
 
-A dark, smooth-scrolling personal portfolio inspired by the StringTune aesthetic —
-heavy display type, scroll-scrubbed text reveals, a pinned horizontal projects rail,
-and a single vermilion accent over an ink-black canvas.
+A race through my work. The homepage is a 3D race against an AI I trained; `/resume` is a plain, fast page with the same facts.
 
-**Stack:** Next.js 14 (App Router) · TypeScript · Tailwind CSS · Framer Motion
-**Fonts:** Bricolage Grotesque (display) · Hanken Grotesk (body) · Italianno (cursive accent) · JetBrains Mono (labels)
+**Stack:** Next.js 14, TypeScript, Three.js. The car, driver, circuit and every sound are made in code. The see-through rivals drive real laps recorded from [RaceMind AI](https://github.com/shubhamahuja9999/RaceMind-AI).
 
 ## Run it
 
 ```bash
 npm install
 npm run dev
-# open http://localhost:3000
 ```
 
-`npm run build && npm run start` for production.
+Then open http://localhost:3000
 
-## Structure
+The contact form needs a [Resend](https://resend.com) key. Put it in `.env.local` as `RESEND_API_KEY=...`, and in the host's environment variables. Never commit it.
 
-```
-app/
-  layout.tsx      → fonts (next/font) + metadata + body font variables
-  page.tsx        → composes every section in order
-  globals.css     → design tokens, dark theme, all section styling
-components/
-  Chrome.tsx      → custom cursor, scroll progress bar, fixed top bar
-  Hero.tsx        → staggered fade-in / float-up intro
-  Philosophy.tsx  → scroll-scrubbed word-by-word reveal
-  Arsenal.tsx     → skill cards that stagger in on scroll
-  Projects.tsx    → pinned section; vertical scroll pans cards horizontally
-  Journey.tsx     → expandable hover rows for experience
-  Foundation.tsx  → education grid + massive footer
-tailwind.config.ts → color + font tokens
-```
+## Where things are
 
-## How the key animations work
-
-- **Hero** — Framer Motion `variants` with a `custom` index drive a staggered
-  opacity + translateY entrance on mount.
-- **Philosophy** — `useScroll({ target, offset })` tracks progress through the tall
-  section; `useMotionValueEvent` lights up each word as progress crosses its index.
-- **Projects (horizontal)** — the section is `320vh` tall with a `sticky` inner panel.
-  `useTransform(scrollYProgress, p => -p * maxX)` converts vertical scroll into the
-  track's `x` translation. `maxX` is re-measured on resize.
-- **Arsenal / Journey / Foundation** — `whileInView` reveals with `viewport={{ once }}`.
-
-## Editing content
-
-All copy lives in plain arrays/constants at the top of each component
-(`PROJECTS`, `MILESTONES`, `CARDS`, `WORDS`) — change those, not the markup.
-
-To swap the hero avatar, replace `public/avatar.png` (portrait PNG). Its edges are
-feathered in CSS via a `mask-image` radial gradient so it melts into the dark hero.
-
-## Notes
-
-- The custom cursor is disabled on touch devices (`@media (hover:none)`).
-- Want GSAP ScrollTrigger pinning instead of the Framer sticky approach? The
-  standalone `shubham-portfolio-preview.html` is the GSAP version of the same site.
-```
+- `app/`: page frame, page details and the contact API
+- `race/`: the race itself, see [race/README.md](race/README.md)
+- `public/resume.html`: the plain résumé, served at `/resume`
+- `ghost-laps/`: the recorded AI laps and the scripts that made them
+- `brand/`: logo, number and the original race script
