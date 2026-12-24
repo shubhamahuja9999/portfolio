@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Car 99: track test</title><link rel="icon" href="data:," />
+<link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+<canvas id="gl" aria-label="Red number 99 race car on a night circuit, racing see-through ghost cars"></canvas>
+<div id="load"><span></span><span></span><span></span><span></span><span></span></div>
+<div id="tags" aria-hidden="true"></div>
+<header><svg viewBox="0 0 186 100" aria-label="SA"></svg><nav id="chapters" aria-label="Scenes"></nav><div id="tools"><button id="sound" type="button" aria-pressed="false">Sound off</button><button id="look" type="button">Look around the car</button></div></header>
+<div id="veil"></div>
+<div id="hud" aria-live="polite"></div>
+<p id="radio" aria-live="polite"></p>
+<section id="launch" aria-live="polite"><h2></h2><p></p><div id="revs"><i></i></div></section>
+<div id="result" aria-live="polite"></div>
+<section id="copy" aria-live="polite"></section>
+<aside><div id="clock"></div><svg id="map" viewBox="0 0 220 170" aria-hidden="true"></svg></aside>
+<p id="hint">Scroll to start. Best with sound on.</p>
+<section id="contact" aria-label="Contact">
+  <h2>Your turn on the radio.</h2><p>Hiring, building something, or just want to talk AI? Send a message.</p>
+  <form><label>Name<input name="name" autocomplete="name" required maxlength="100" /></label><label>Email<input name="email" type="email" autocomplete="email" required maxlength="200" /></label><label class="wide">Message<textarea name="message" rows="4" required maxlength="4000"></textarea></label><button type="submit">Send message</button></form>
+  <p id="note" role="status"></p>
+  <nav><a href="mailto:shubhamahuja9999@gmail.com">Email</a><a href="https://linkedin.com/in/shubhamahuja99" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/shubhamahuja9999" target="_blank" rel="noopener">GitHub</a><button id="again" type="button">Race again?</button></nav>
+</section>
+<main id="scroll"></main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

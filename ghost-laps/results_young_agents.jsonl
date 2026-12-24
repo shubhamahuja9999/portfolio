@@ -1,0 +1,15 @@
+{"agent": "random", "seed": 1028, "reward": -24.3, "reward_at_1000": -24.3, "steps": 1000, "progress": 0.0757, "lap_finished": false, "on_track": 1.0}
+{"agent": "random", "seed": 1009, "reward": -29.63, "reward_at_1000": -29.63, "steps": 1000, "progress": 0.0704, "lap_finished": false, "on_track": 1.0}
+{"agent": "random", "seed": 1022, "reward": -29.33, "reward_at_1000": -29.33, "steps": 1000, "progress": 0.0707, "lap_finished": false, "on_track": 1.0}
+{"agent": "random", "seed": 1020, "reward": -31.51, "reward_at_1000": -31.51, "steps": 1000, "progress": 0.0685, "lap_finished": false, "on_track": 1.0}
+{"agent": "random", "seed": 1017, "reward": -31.74, "reward_at_1000": -31.74, "steps": 1000, "progress": 0.0683, "lap_finished": false, "on_track": 1.0}
+{"agent": "100k", "seed": 1028, "reward": 190.84, "reward_at_1000": 190.84, "steps": 1000, "progress": 0.2908, "lap_finished": false, "on_track": 0.189}
+{"agent": "100k", "seed": 1009, "reward": 11.11, "reward_at_1000": 11.11, "steps": 1000, "progress": 0.1111, "lap_finished": false, "on_track": 0.112}
+{"agent": "100k", "seed": 1022, "reward": 179.15, "reward_at_1000": 179.15, "steps": 1000, "progress": 0.2792, "lap_finished": false, "on_track": 0.194}
+{"agent": "100k", "seed": 1020, "reward": 167.12, "reward_at_1000": 167.12, "steps": 1000, "progress": 0.2671, "lap_finished": false, "on_track": 0.197}
+{"agent": "100k", "seed": 1017, "reward": 159.39, "reward_at_1000": 159.39, "steps": 1000, "progress": 0.2594, "lap_finished": false, "on_track": 0.19}
+{"agent": "400k", "seed": 1028, "reward": 927.5, "reward_at_1000": null, "steps": 725, "progress": 1.0, "lap_finished": true, "on_track": 0.983}
+{"agent": "400k", "seed": 1009, "reward": 300.0, "reward_at_1000": 300.0, "steps": 1000, "progress": 0.4, "lap_finished": false, "on_track": 0.546}
+{"agent": "400k", "seed": 1022, "reward": 536.04, "reward_at_1000": 536.04, "steps": 1000, "progress": 0.636, "lap_finished": false, "on_track": 0.632}
+{"agent": "400k", "seed": 1020, "reward": 228.77, "reward_at_1000": 228.77, "steps": 1000, "progress": 0.3288, "lap_finished": false, "on_track": 0.437}
+{"agent": "400k", "seed": 1017, "reward": 234.47, "reward_at_1000": 234.47, "steps": 1000, "progress": 0.3345, "lap_finished": false, "on_track": 0.999}
