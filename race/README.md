@@ -13,6 +13,9 @@ The homepage. `app/page.tsx` holds the page frame and `components/StartRace.tsx`
 - `stage.js`, `decals.js`: lighting and scan effects, logo and lettering
 - `race.css`: all styling
 
+**Controls:** scroll or swipe, hold Space (or down) to drive, up to reverse, left and right to change scene, M for sound,
+L to look around. The circuit in the corner is the menu; its stops are `STOPS` in `main.js`.
+
 The plain résumé is `public/resume.html`, served at `/resume`. After editing it, print it to A4 to remake
 `public/Shubham-Ahuja-Resume.pdf`.
 

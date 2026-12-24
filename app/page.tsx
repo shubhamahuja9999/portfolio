@@ -18,11 +18,16 @@ export default function Page() {
       <div id="tags" aria-hidden="true" />
       <header>
         <svg viewBox="0 0 186 100" aria-label="SA" />
-        <nav id="chapters" aria-label="Scenes" />
         <div id="tools">
-          <button id="sound" type="button" aria-pressed="false">Sound off</button>
-          <button id="look" type="button">Look around</button>
-          <a className="skip" href="/resume">Skip to résumé</a>
+          <button id="look" type="button">Back to the race</button>
+          <button id="sound" type="button" aria-pressed="false" aria-label="Sound is off">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9z" />
+              <path className="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+              <path className="off" d="M16.5 9.5l5 5m0-5l-5 5" />
+            </svg>
+          </button>
+          <a className="skip" href="/resume">Résumé</a>
         </div>
       </header>
       <div id="veil" />
@@ -37,16 +42,17 @@ export default function Page() {
         <h1>Shubham Ahuja</h1>
         <p>AI Engineer. Car 99.</p>
       </section>
-      <aside>
-        <div id="clock" />
+      <nav id="track" aria-label="Scenes">
         <svg id="map" viewBox="0 0 220 170" aria-hidden="true" />
-      </aside>
-      <p id="hint">Scroll, or press Play. Best with sound on.</p>
-      <div id="drive" role="group" aria-label="Story controls">
-        <button id="prev" type="button">Back</button>
-        <button id="play" type="button" aria-pressed="false">Play</button>
-        <button id="next" type="button">Next</button>
-      </div>
+        <div id="stops" />
+        <p><b id="here">Garage</b><span id="clock" /></p>
+        <button id="menu" type="button" aria-label="Choose a scene" aria-expanded="false" aria-controls="list" />
+      </nav>
+      <ul id="list" />
+      <p id="hint">
+        <span className="keys">Hold <kbd>Space</kbd> to drive <kbd>←</kbd> <kbd>→</kbd> change scene <kbd>M</kbd> sound <kbd>L</kbd> look around</span>
+        <span className="swipe">Swipe up to drive</span>
+      </p>
       <section id="contact" aria-label="Contact">
         <h2>Your turn on the radio.</h2>
         <p>Hiring, building something, or just want to talk AI? Send a message.</p>

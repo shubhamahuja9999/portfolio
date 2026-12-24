@@ -11,7 +11,6 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), clamp = (x) => Math.min(1, Ma
 export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t, mixV = (a, b, t) => a.clone().lerp(b, t);
 
-export const CHAPTERS = [["Garage", 0], ["Vehicle Console", 0.292], ["Cockpit", 0.79]];
 export const COPY = [
   [0, 0.1, "<h1>Shubham Ahuja</h1><p>AI Engineer. Car 99.</p>"],
   [0.165, 0.265, "<h2>I build AI agents, and I test whether they actually work.</h2><p>Delhi, India. B.Tech in AI &amp; Data Science, 2023 to 2027.</p>"],

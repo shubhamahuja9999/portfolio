@@ -12,7 +12,7 @@ import { inProject, projectCard, preloadPictures, CERTS } from "./content.js";
 import { Launch } from "./launch.js";
 import { Sound, gearbox } from "./sound.js";
 import { addWall, addBoards, buildData, buildPit, buildPodium, lateTime, setFound, T_WALL, trophyAt, LATE_COPY, LATE_RADIO, LATE_CUES } from "./finale.js";
-import { buildGarage, CUES, CHAPTERS, COPY as GCOPY, HUD, RADIO } from "./garage.js";
+import { buildGarage, CUES, COPY as GCOPY, HUD, RADIO } from "./garage.js";
 
 const $ = (s) => document.querySelector(s), lamps = [...document.querySelectorAll("#load span")];
 const step = async (i) => { performance.mark("step" + i); lamps[i].classList.add("on"); await new Promise((r) => setTimeout(r, 30)); };
@@ -138,15 +138,16 @@ function shot(p, h) {
 // --- Track map
 const xs = trackXY.map((q) => q[0]), ys = trackXY.map((q) => q[1]), mx = Math.min(...xs), my = Math.max(...ys), ms = Math.min(200 / (Math.max(...xs) - mx), 150 / (my - Math.min(...ys)));
 const mp = (x, z) => [(10 + (x - mx) * ms).toFixed(1), (10 + (my + z) * ms).toFixed(1)];
-$("#map").innerHTML = `<path d="M${trackXY.map(([x, y]) => mp(x, -y)).join("L")}Z" fill="none" stroke="#f4f0e8" stroke-opacity=".5" stroke-width="3"/>` + Object.entries(INFO).reverse().map(([k, [c]]) => `<circle id="m${k}" r="4" fill="${c}"/>`).join("") + '<circle id="m99" r="5.5" fill="#e10a1d" stroke="#f4f0e8" stroke-width="2"/>';
+const loop = `M${trackXY.map(([x, y]) => mp(x, -y)).join("L")}Z`;
+$("#map").innerHTML = `<path d="${loop}" class="road"/><path d="${loop}" class="done" pathLength="1"/><circle r="7" class="me"/>`;
 $("header svg").innerHTML = '<path fill="#f4f0e8" d="M40.55 0L110.8 0L104.9 22L42.9 22L38.35 39L86.35 39L96.6 53L87.75 86L70 100L0 100L5.9 78L67.9 78L72.45 61L24.45 61L14.2 47L23.04 14ZM90 100L150.8 0L178.8 0L186 100L162 100L156.76 30L114 100Z"/><path fill="#e10a1d" d="M125 100L148.18 62L151 100Z"/>';
 
 let still = false, look = false, inGarage = null; const orbit = new OrbitControls(camera, document.body); orbit.enabled = false; orbit.enableDamping = true; orbit.minDistance = 2.2; orbit.maxDistance = 14; orbit.maxPolarAngle = 1.52; orbit.enablePan = false;
 document.body.style.touchAction = "pan-y";
-$("#look").onclick = () => { look = !look; dirty = true; document.body.classList.toggle("look", look); document.body.style.touchAction = look ? "none" : "pan-y"; $("#look").textContent = look ? "Back to the race" : "Look around"; orbit.enabled = look; if (look) { orbit.target.copy(heroRoot.position).setY(0.5); camera.clearViewOffset(); orbit.maxDistance = inGarage ? 5.4 : mode === "track" ? 14 : 7; camera.position.copy(inGarage ? v(-3, 1.5, -3.2) : mode !== "track" ? v(-3.6, 1.7, mode === "podium" ? 3.4 : -4.4) : rel(pose, 3.6, 3.8, 1.5)); } };
+$("#look").onclick = () => { look = !look; dirty = true; document.body.classList.toggle("look", look); document.body.style.touchAction = look ? "none" : "pan-y"; orbit.enabled = look; if (look) { orbit.target.copy(heroRoot.position).setY(0.5); camera.clearViewOffset(); orbit.maxDistance = inGarage ? 5.4 : mode === "track" ? 14 : 7; camera.position.copy(inGarage ? v(3.5, 1.7, -3.3) : mode !== "track" ? v(-3.6, 1.7, mode === "podium" ? 3.4 : -4.4) : rel(pose, 3.6, 3.8, 1.5)); } };
 
 let w = 0, p = 0, goal = 0, pose = heroPose(0), copyI = -2, last = performance.now(), slow = 0, frames = 0; const sampled = [];
-let speed = 0, playing = false;
+let speed = 0, held = 0; // held: 1 while a drive key is down, -1 for reverse
 const read = () => { goal = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight); }; addEventListener("scroll", read, { passive: true }); read(); w = goal;
 const tmp = v(0, 0, 0);
 
@@ -167,19 +168,18 @@ function showLaunch(now) {
   }
   if ($("#result").innerHTML && launch.phase === "done" && (p > 0.42 || p < 0.15)) $("#result").innerHTML = "";
 }
-const holdable = (e) => launch.waiting && !look && !e.target.closest?.("header, a, #result, #drive");
+const holdable = (e) => launch.waiting && !look && !e.target.closest?.("header, a, #result, #track, #list");
 addEventListener("pointerdown", (e) => { if (e.button === 0 && holdable(e)) { launch.press(performance.now()); swipe = e.clientY; } });
 addEventListener("pointerup", () => launch.release(performance.now())); addEventListener("pointercancel", () => launch.release(performance.now())); addEventListener("blur", () => launch.release(performance.now()));
 let swipe = 0; addEventListener("pointermove", (e) => { if (e.pointerType === "touch" && launch.phase === "hold" && swipe - e.clientY > 90) launch.go(performance.now(), { auto: true }); }, { passive: true });
 addEventListener("contextmenu", (e) => { if (launch.waiting) e.preventDefault(); });
-addEventListener("keydown", (e) => { if (e.code === "Space" && launch.waiting && !e.target.closest?.("button, a")) { e.preventDefault(); if (!e.repeat) launch.press(performance.now()); } });
 addEventListener("keyup", (e) => { if (e.code === "Space") launch.release(performance.now()); });
 
 // --- Sound: off until the visitor asks for it
 let sound = null, soundOn = false, heard = { w: 0, t: 0, now: 0, gear: 1, shift: 0, move: 0, dist: 0, quiet: 0, lamps: 0, phase: "", done: false };
 $("#sound").onclick = async () => {
   if (!sound) sound = new Sound(new (window.AudioContext || window.webkitAudioContext)());
-  soundOn = !soundOn; $("#sound").textContent = soundOn ? "Sound on" : "Sound off"; $("#sound").setAttribute("aria-pressed", soundOn);
+  soundOn = !soundOn; $("#sound").setAttribute("aria-label", soundOn ? "Sound is on" : "Sound is off"); $("#sound").setAttribute("aria-pressed", soundOn);
   if (soundOn) { await sound.c.resume(); heard.w = w; heard.now = 0; sound.volume(0.75); } else { sound.volume(0); setTimeout(() => { if (!soundOn) sound.c.suspend(); }, 350); }
 };
 document.addEventListener("visibilitychange", () => { if (sound && soundOn) document.hidden ? sound.c.suspend() : sound.c.resume(); });
@@ -255,7 +255,7 @@ function opening(g, raw) {
   setCopy(GCOPY, g); const [c, o] = garage.veil(g); veil(c, look ? 0 : o);
   const h = g > 0.695 && g < 0.79 && !look ? HUD.filter((x) => g >= x[0]).length : 0; if (h !== hudN) { hudN = h; $("#hud").innerHTML = HUD.slice(0, h).map(([, a, b]) => `<p><span>${a}</span>${b ? `<b>${b}</b>` : ""}</p>`).join(""); }
   const r = look ? -1 : RADIO.findIndex((x) => g >= x[0] && g < x[1]); if (r !== radioN) { radioN = r; say(r < 0 ? null : RADIO[r]); }
-  $("#hint").style.opacity = g < 0.02 && !look ? 1 : 0; draw(raw);
+  $("#hint").style.opacity = g < 0.035 && !look ? 1 : ""; draw(raw);
 }
 function special(P, now, raw) {
   const S = need(mode), u = mode === "data" ? (P - 2.2) / 0.8 : mode === "pit" ? P - 3 : P - 6, tall = innerWidth < innerHeight; if (S.pose(u, now)) dirty = true;
@@ -267,7 +267,7 @@ function special(P, now, raw) {
   }
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(); rush.uniforms.k.value = 0; rush.uniforms.g.value = calm ? 0 : mode === "data" ? 1 - ss(0, 0.06, u) : 0; rush.uniforms.t.value = P * 260;
   const white = mode === "data" ? ss(0.965, 1, u) : mode === "pit" ? Math.max(1 - ss(0, 0.035, u), ss(0.975, 1, u)) : 0; if (mode === "podium") veil("#000", 1 - ss(0, 0.05, u)); else veil("#eef2ff", look ? 0 : white);
-  setCopy(COPY, P); radioLine(P); $("#hint").style.opacity = 0; const form = mode === "podium" && P > 7.42 && !look; if (form !== formOn) { formOn = form; $("#contact").classList.toggle("on", form); $("#contact").inert = !form; }
+  setCopy(COPY, P); radioLine(P); $("#hint").style.opacity = ""; const form = mode === "podium" && P > 7.42 && !look; if (form !== formOn) { formOn = form; $("#contact").classList.toggle("on", form); $("#contact").inert = !form; }
   draw(raw);
 }
 let formOn = false; $("#contact").inert = true;
@@ -276,20 +276,48 @@ function jump(x) { if (look) $("#look").click(); w = toW(x); speed = 0; lastP = 
 
 // The wheel moves the story by a small, even amount and never queues up more than about a screen.
 addEventListener("wheel", (e) => {
-  if (e.ctrlKey || look || $("#viewer").open || e.target.closest?.("#contact")) return; e.preventDefault(); play(false);
+  if (e.ctrlKey || look || $("#viewer").open || e.target.closest?.("#contact, #list")) return; e.preventDefault();
   const px = Math.max(-160, Math.min(160, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1))) * 0.75, max = document.documentElement.scrollHeight - innerHeight, here = w * max, leash = innerHeight * 0.95;
   scrollTo(0, Math.max(0, Math.min(max, Math.max(here - leash, Math.min(here + leash, scrollY + px))))); read();
 }, { passive: false });
-function play(on) { if (on === playing) return; playing = on; $("#play").textContent = on ? "Pause" : "Play"; $("#play").setAttribute("aria-pressed", on); dirty = true; }
-$("#play").onclick = () => { if (goal >= 1) jump(-1); play(!playing); };
-const stops = () => [...document.querySelectorAll("#chapters button")].map((b) => +b.dataset.x).sort((a, b) => a - b);
-$("#next").onclick = () => { const x = stops().find((s) => s > toP(w) + 0.012); play(false); jump(x ?? 8); };
-$("#prev").onclick = () => { const x = stops().reverse().find((s) => s < toP(w) - 0.03); play(false); jump(x ?? -1); };
-addEventListener("touchstart", (e) => { if (!e.target.closest?.("#drive")) play(false); }, { passive: true });
-addEventListener("keydown", (e) => { if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) play(false); });
+// Where things are in the story: [name, where a click lands, where the section begins]
+const STOPS = [["Garage", -1, -1], ["Vehicle Console", -0.708, -0.73], ["Cockpit", -0.21, -0.45], ["The start", 0.006, 0], ["RaceMind AI", 0.71, 0.2], ["Upthrust", 1.06, 1], ["Bonami", 1.62, 1.56], ["Anomaly Detection", 2.7, 2], ["Skills", 3.1, 3], ["Journey", 4.04, 4], ["Certificates", 6.3, 6], ["Contact", 7.6, 7]];
+const goTo = (name) => jump(STOPS.find((x) => x[0] === name)[1]);
+
+// The circuit is the menu: each dot is a scene, and car 99 moves round it as the story moves on.
+const road = $("#map .done"), me = $("#map .me"), roadLength = road.getTotalLength(), onRoad = (f) => road.getPointAtLength(Math.min(1, Math.max(0, f)) * roadLength);
+$("#stops").innerHTML = STOPS.map(([n, x]) => { const q = onRoad(toW(x)); return `<button type="button" data-go="${n}" aria-label="${n}" style="left:${(q.x / 2.2).toFixed(2)}%;top:${(q.y / 1.7).toFixed(2)}%" class="${q.x > 120 ? "left" : ""}"></button>`; }).join("");
+$("#list").innerHTML = STOPS.map(([n]) => `<li><button type="button" data-go="${n}">${n}</button></li>`).join("");
+const menu = (on) => { document.body.classList.toggle("menu", on); $("#menu").setAttribute("aria-expanded", on); };
+$("#menu").onclick = () => menu(!document.body.classList.contains("menu"));
+for (const el of [$("#stops"), $("#list")]) el.addEventListener("click", (e) => { const n = e.target.dataset.go; if (!n) return; menu(false); goTo(n); e.target.blur(); });
+let hereNow = "", tracked = -1;
+function track() {
+  if (Math.abs(w - tracked) < 1e-5) return; tracked = w; const q = onRoad(w), P = toP(w); road.style.strokeDasharray = `${w} 1`; me.setAttribute("cx", q.x); me.setAttribute("cy", q.y);
+  const now = [...STOPS].reverse().find((x) => P >= x[2] - 0.004)[0], i = STOPS.findIndex((x) => x[0] === now); if (now !== hereNow) { hereNow = now; $("#here").textContent = now; for (const box of ["#stops", "#list"]) document.querySelectorAll(`${box} button`).forEach((b, k) => { b.classList.toggle("past", k < i); b.toggleAttribute("aria-current", k === i); }); }
+  $("#clock").textContent = mode === "track" && P > 0.2 && P < 6 ? `Lap ${Math.min(raceTime(P), GHOST_END).toFixed(1)} s` : "";
+}
+
+// Keys: hold Space (or the down arrow) to drive, up to reverse, left and right to change scene.
+const DRIVE = { Space: 1, ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }; let hintUntil = 0;
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || $("#viewer").open || e.target.closest?.("input, textarea")) return;
+  if (e.code === "Space" && e.target.closest?.("button, a")) return;
+  if (launch.waiting && e.code === "Space") { e.preventDefault(); held = 0; if (!e.repeat || (launch.phase === "armed" && performance.now() - armedAt > 900)) launch.press(performance.now()); return; }
+  if (e.code in DRIVE) { e.preventDefault(); if (!look) { held = DRIVE[e.code]; dirty = true; } return; }
+  if (e.repeat) return; const at = toP(w);
+  if (e.code === "ArrowRight") { e.preventDefault(); jump(STOPS.find((x) => x[1] > at + 0.012)?.[1] ?? 7.6); }
+  else if (e.code === "ArrowLeft") { e.preventDefault(); jump([...STOPS].reverse().find((x) => x[1] < at - 0.03)?.[1] ?? -1); }
+  else if (e.code === "KeyM") $("#sound").click();
+  else if (e.code === "KeyL" || (e.code === "Escape" && look)) $("#look").click();
+  else if (e.code === "Escape") menu(false);
+  else if (e.key.length === 1) { hintUntil = performance.now() + 3500; $("#hint").classList.add("show"); setTimeout(() => performance.now() >= hintUntil - 50 && $("#hint").classList.remove("show"), 3500); }
+});
+addEventListener("keyup", (e) => { if (e.code in DRIVE) held = 0; }); addEventListener("blur", () => (held = 0));
+addEventListener("touchmove", () => menu(false), { passive: true });
 
 // Certificates open full size
-$("#copy").addEventListener("click", (e) => { const id = e.target.closest?.("[data-cert]")?.dataset.cert; if (!id) return; play(false); const i = $("#viewer img"); i.src = `/certificates/${id}.webp`; i.alt = CERTS[id]; $("#viewer p").textContent = CERTS[id]; $("#viewer").showModal(); });
+$("#copy").addEventListener("click", (e) => { const id = e.target.closest?.("[data-cert]")?.dataset.cert; if (!id) return; const i = $("#viewer img"); i.src = `/certificates/${id}.webp`; i.alt = CERTS[id]; $("#viewer p").textContent = CERTS[id]; $("#viewer").showModal(); });
 $("#viewer").addEventListener("click", (e) => { if (e.target === $("#viewer") || e.target.closest("button")) $("#viewer").close(); });
 
 // Tap the odd point out, or tap a trophy
@@ -298,9 +326,9 @@ addEventListener("pointerdown", (e) => {
   if (mode === "data" && !late.data.found() && toP(w) > 2.3 && toP(w) < 2.62 && near(late.data.bad) < 34) { late.data.find(); setFound(); if (sound && soundOn) sound.play("ping"); const el = $("#copy"); copyI = -3; el.innerHTML = "<h2>You found it.</h2><p>Before the system did. Keep scrolling.</p>"; el.style.opacity = 1; copyI = COPY.findIndex(([a, b]) => toP(w) >= a && toP(w) < b); dirty = true; }
   if (mode === "podium" && toP(w) < 7) { const i = late.podium.cups.findIndex((c) => near(tmp2.copy(c.position).setY(1.22)) < 70); if (i >= 0) { late.podium.spin(i); if (sound && soundOn) sound.play("ping"); const at = toW(trophyAt(i)); scrollTo({ top: at * (document.documentElement.scrollHeight - innerHeight), behavior: "auto" }); dirty = true; } }
 }); const tmp2 = v(0, 0, 0);
-$("#copy").addEventListener("pointerover", (e) => { const c = e.target.dataset?.ch; document.querySelectorAll("#chapters button").forEach((b) => b.classList.toggle("lit", !!c && b.textContent === c)); });
-$("#copy").addEventListener("pointerout", () => document.querySelectorAll("#chapters .lit").forEach((b) => b.classList.remove("lit")));
-$("#copy").addEventListener("click", (e) => { const c = e.target.dataset?.ch; if (c) [...document.querySelectorAll("#chapters button")].find((b) => b.textContent === c)?.click(); });
+$("#copy").addEventListener("pointerover", (e) => { const c = e.target.dataset?.ch; document.querySelectorAll("#stops button").forEach((b) => b.classList.toggle("lit", !!c && b.dataset.go === c)); });
+$("#copy").addEventListener("pointerout", () => document.querySelectorAll("#stops .lit").forEach((b) => b.classList.remove("lit")));
+$("#copy").addEventListener("click", (e) => { const c = e.target.dataset?.ch; if (c) goTo(c); });
 
 // Contact: posts to the portfolio's own /api/contact. It never claims success unless the server confirms it.
 $("#contact form").addEventListener("submit", async (e) => {
@@ -311,6 +339,7 @@ $("#contact form").addEventListener("submit", async (e) => {
 $("#again").onclick = () => jump(-1);
 
 function draw(raw) {
+  track();
   composer.readBuffer = composer.renderTarget2; composer.writeBuffer = composer.renderTarget1; composer.render(); frames++;
 
   // If the machine struggles, soften the picture within half a second; once it has recovered, sharpen it again slowly.
@@ -324,13 +353,11 @@ function draw(raw) {
   if (frames === 2) { lamps.forEach((l) => l.classList.add("on")); setTimeout(() => $("#load").classList.add("done"), 250); preloadPictures(); }
 }
 addEventListener("pointermove", (e) => { if (!inGarage || toP(w) > -0.73 || e.pointerType === "touch") return; garage.setHead((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1); dirty = true; }, { passive: true });
-$("#chapters").innerHTML = [...CHAPTERS.map(([n, g]) => [n, g - 1]), ["Race", 0.006], ["RaceMind AI", 0.71], ["Upthrust", 1.06], ["Bonami", 1.62], ["Anomaly Detection", 2.7], ["Skills", 3.1], ["Journey", 4.04], ["Certificates", 6.3], ["Contact", 7.6]].map(([n, x]) => `<button type="button" data-x="${x}">${n}</button>`).join("");
-$("#chapters").onclick = (e) => { const x = e.target.dataset.x; if (x === undefined) return; jump(+x); };
 
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000), raw = now - last; last = now;
   // Travel: a soft spring towards where the visitor scrolled, with a speed limit so a hard flick never skips a scene.
-  if (playing) { goal = Math.min(1, goal + (dt * PACE * 0.42) / LENGTH); scrollTo(0, goal * (document.documentElement.scrollHeight - innerHeight)); if (goal >= 1) play(false); dirty = true; }
+  if (held && !launch.active) { goal = Math.max(0, Math.min(1, Math.max(w - 0.5 / LENGTH, Math.min(w + 0.5 / LENGTH, goal + (held * dt * 1.5) / LENGTH)))); scrollTo(0, goal * (document.documentElement.scrollHeight - innerHeight)); dirty = true; }
   const far = Math.abs(goal - w) * LENGTH; if (calm) w = goal;
   else { const top = ((PACE + Math.max(0, far - 1.2) * 0.9) / LENGTH), h = Math.min(dt, 0.05); speed += (30 * (goal - w) - 11 * speed) * h; speed = Math.max(-top, Math.min(top, speed)); const was = goal - w; w += speed * h; if ((goal - w) * was < 0 || (Math.abs(goal - w) < 5e-5 && Math.abs(speed) < 4e-4)) { w = goal; speed = 0; } }
   const P = toP(w), here = modeOf(P); if (here !== mode) enter(here); if (here === "garage") return opening(P + 1, raw); if (here !== "track") { p = P; lastP = P; return special(P, now, raw); }
@@ -373,13 +400,10 @@ function frame(now) {
   for (const g of Object.values(G)) { tmp.copy(g.pos).setY(1.45).project(camera); const d = camera.position.distanceTo(g.pos), show = g.vis > 0.5 && tmp.z < 1 && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 0.9 && d < 170 && d > 3 && !look; g.tag.style.opacity = show ? 1 : 0; if (show) g.tag.style.transform = `translate(${((tmp.x + 1) / 2) * innerWidth}px,${((1 - tmp.y) / 2) * innerHeight}px) translate(-50%,-100%)`; }
   setCopy(COPY, p); if (formOn) { formOn = false; $("#contact").classList.remove("on"); $("#contact").inert = true; }
   radioLine(p);
-  $("#clock").innerHTML = t > 0 ? `${Math.min(t, GHOST_END).toFixed(1)} s<small>recorded lap time</small>` : "<small>On the grid</small>";
-  for (const [k, g] of Object.entries(G)) { const [x, y] = mp(g.pos.x, g.pos.z), m = $("#m" + k); m.setAttribute("cx", x); m.setAttribute("cy", y); }
-  { const [x, y] = mp(pose.p.x, pose.p.z), m = $("#m99"); m.setAttribute("cx", x); m.setAttribute("cy", y); }
-  $("#hint").style.opacity = 0; camera.clearViewOffset();
+  $("#hint").style.opacity = ""; camera.clearViewOffset();
   draw(raw);
 }
-if (location.search.includes("debug")) window.__race = { set: (x) => { scrollTo(0, x * (document.documentElement.scrollHeight - innerHeight)); launch.phase = "done"; read(); w = goal; speed = 0; dirty = true; }, launch, sound: () => sound, where: () => w * LENGTH, toP, toW, at: (x) => __race.set(toW(x)), late, info: () => ({ p, t: raceTime(p), speed: pose.speed, ratio, light, ms: window.__ms, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, ghostTris: gGeo.attributes.position.count / 3 }), THREE, scene, camera, heroPose, orbit, composer, renderer, key, ratio: (r) => { ratio = r; resize(); } };
+if (location.search.includes("debug")) window.__race = { set: (x) => { scrollTo(0, x * (document.documentElement.scrollHeight - innerHeight)); launch.phase = "done"; read(); w = goal; speed = 0; dirty = true; }, launch, sound: () => sound, where: () => w * LENGTH, stops: STOPS, toP, toW, at: (x) => __race.set(toW(x)), late, info: () => ({ p, t: raceTime(p), speed: pose.speed, ratio, light, ms: window.__ms, tris: renderer.info.render.triangles, calls: renderer.info.render.calls, ghostTris: gGeo.attributes.position.count / 3 }), THREE, scene, camera, heroPose, orbit, composer, renderer, key, ratio: (r) => { ratio = r; resize(); } };
 // Draw only while something moves, at 60 to 75 frames a second. Constant redrawing makes laptops hot, and then slow.
 renderer.setRenderTarget(composer.renderTarget2); { const c = renderer.compileAsync(garage.scene, camera).catch(() => {}); renderer.setRenderTarget(null); await Promise.race([c, new Promise((r) => setTimeout(r, 6000))]); }
 renderer.info.autoReset = false; let idle = false;
