@@ -39,7 +39,7 @@ export const BONAMI = job(2, "Bonami Software", "Operations Analyst Intern", "Se
 // Everything of one kind on one board, set out like cars on a starting grid
 const slot = (n, body, scene, wide = "", label = `P${n + 1}`) => `<li class="slot ${wide}" style="--n:${n}"><span class="pos">${label}</span>${body}<button type="button" class="watch" data-scene="${scene}">Watch it on track</button></li>`;
 // Side quests: [name, what it does, a true number, what the number is, stack, repository]
-const LAPS = [
+export const LAPS = [
   ["Failed Payment Recovery Agent", "Finds out why a payment failed, takes one safe action to win it back, and logs every step. Built for the Razorpay AI Buildathon.", "208", "automated tests", "Node.js, Razorpay test API, webhooks", "paymentrecovery"],
   ["ClarityLens", "A Chrome extension for people with ADHD that predicts when attention is drifting. It runs on the device, so no browsing data leaves it.", "< 3 KB", "model size, trained on synthetic data", "TensorFlow.js, Chrome extension", "Clarity-Lens-ML-model"],
   ["Warehouse Intelligence Platform", "Upload orders and stock files. It forecasts demand, flags stock that isn't selling and suggests where each item should sit.", "6", "analytics modules", "FastAPI, pandas, scikit-learn, JavaScript", "warehouse_ai_platform"],
@@ -52,3 +52,6 @@ export const BOARDS = {
   Projects: ["Projects", "Three working apps. Open any of them, or see the side quests from qualifying.", [["vehicle", "Vehicle Console"], ["racemind", "RaceMind AI"], ["anomaly", "Anomaly Detection"]].map(([k, scene], i) => { const p = PROJECTS[k]; return slot(i, `<a class="shot" href="${p.live}" target="_blank" rel="noopener"><img src="/projects/${p.img}.webp" alt="${p.name}, the running app" width="1280" height="800" /></a><h3>${p.name}</h3><p>${p.what}</p>${facts(p.facts.slice(0, 2))}<p class="stack">${p.stack}</p><nav>${link("Open live demo", p.live)}${link("See the code", p.code)}</nav>`, scene); }).join("")],
   Internships: ["Internships", "Two teams, two seasons.", [[UPTHRUST, "Upthrust", "2025"], [BONAMI, "Bonami", "2026, now"]].map(([html, scene, year], i) => slot(i, html, scene, "wide", year)).join("")],
 };
+
+/** One side quest, as the panel beside its trackside screen. */
+export const lapCard = ([name, what, num, label, stack, repo], i) => `<article class="job quest"><p class="q">Side quest ${i + 1} of ${LAPS.length}</p><h2>${name}</h2><p class="big">${what}</p><p class="time"><b>${num}</b> ${label}</p><p class="stack">${stack}</p><nav>${link("See the code", `https://github.com/shubhamahuja9999/${repo}`)}</nav></article>`;

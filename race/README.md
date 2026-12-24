@@ -25,5 +25,5 @@ The contact form posts to `/api/contact`, which needs `RESEND_API_KEY` (in `.env
 host's environment variables).
 
 Story order is `ORDER` in `main.js` (project 3 is told before the internships). `CONTEXT` holds the line at the top of each scene;
-AI cars and their labels show only inside the RaceMind scenes. Side quests are `LAPS` in `content.js`. Wet asphalt, reflections and
+AI cars and their labels show only inside the RaceMind scenes. Side quests are `LAPS` in `content.js`; they fill the board and the qualifying lap (story position 8 to 9). Wet asphalt, reflections and
 floodlight haze run on stronger graphics cards only (`light` is false).

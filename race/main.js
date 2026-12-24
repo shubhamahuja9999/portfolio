@@ -11,7 +11,7 @@ import { at, ghosts, heroPose, trackXY, T_MAX, GHOST_END, FINISH } from "./path.
 import { inProject, projectCard, preloadPictures, BOARDS, CERTS } from "./content.js";
 import { Launch } from "./launch.js";
 import { Sound, gearbox } from "./sound.js";
-import { addWall, addBoards, buildData, buildPit, buildPodium, lateTime, setFound, T_WALL, trophyAt, LATE_COPY, LATE_CUES } from "./finale.js";
+import { addWall, addBoards, addQuests, buildData, buildPit, buildPodium, lateTime, setFound, T_WALL, trophyAt, LATE_COPY, LATE_CUES } from "./finale.js";
 import { loadPerson } from "./person.js";
 import { buildGarage, CUES, COPY as GCOPY, HUD, RADIO } from "./garage.js";
 
@@ -42,7 +42,7 @@ const key = new THREE.DirectionalLight("#fff4e6", 2.3); key.castShadow = true; k
 Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 50 }); scene.add(key, key.target);
 await step(1);
 
-const { lights, sky } = buildTrack(scene, light), wall = addWall(scene, light), boards = addBoards(scene); await step(2);
+const { lights, sky } = buildTrack(scene, light), wall = addWall(scene, light), boards = addBoards(scene), quests = addQuests(scene); await step(2);
 const hero = buildCar(); const heroRoot = new THREE.Group(); heroRoot.add(hero.car); scene.add(heroRoot); await step(3);
 await person; const garage = buildGarage(hero, light); garage.scene.environment = scene.environment;
 
@@ -130,6 +130,7 @@ const SHOTS = [
   [2.99, 5, (h, p) => { const u = (p - 4) * 6; return [rel(h, -7.6, 0.5 + 0.25 * Math.sin(u), 1.0), rel(h, 15, -0.4, 3.0), 58]; }, "cut"],
   [5, 5.42, () => { const f = at(FINISH + 5, 9.3, 1.1); return [f.p, null, 33]; }, "static"],
   [5.42, 6.01, (h, p) => { const u = ss(5.42, 6, p), a = 1.15 - u * 0.55; return [rel(h, Math.cos(a) * 6.4, Math.sin(a) * 6.4, 1.2), rel(h, 0, 0, 0.5), 38]; }, "cut"],
+  [6.01, 9.01, (h) => [rel(h, -8.4, 2.6, 1.9), rel(h, 14, innerWidth < innerHeight ? -4.6 : -0.4, 3.1), 50], "static"],
 ];
 const finishLook = at(FINISH - 3, 1, 0.6).p;
 function shot(p, h) {
@@ -146,7 +147,7 @@ const xs = trackXY.map((q) => q[0]), ys = trackXY.map((q) => q[1]), mx = Math.mi
 const mp = (x, z) => [(10 + (x - mx) * ms).toFixed(1), (10 + (my + z) * ms).toFixed(1)];
 const loop = `M${trackXY.map(([x, y]) => mp(x, -y)).join("L")}Z`;
 // Scenes in story order, used by the arrow keys: [name, where a jump lands, where the section begins]
-const STOPS = [["Garage", -1, -1], ["Vehicle Console", -0.708, -0.73], ["Cockpit", -0.21, -0.45], ["The start", 0.006, 0], ["RaceMind AI", 0.71, 0.2], ["Anomaly Detection", 2.7, 2], ["Upthrust", 1.06, 1], ["Bonami", 1.62, 1.56], ["Skills", 3.1, 3], ["Journey", 4.04, 4], ["Certificates", 6.3, 6], ["Contact", 7.6, 7]];
+const STOPS = [["Garage", -1, -1], ["Vehicle Console", -0.708, -0.73], ["Cockpit", -0.21, -0.45], ["The start", 0.006, 0], ["RaceMind AI", 0.71, 0.2], ["Anomaly Detection", 2.7, 2], ["Side quests", 8.1, 8], ["Upthrust", 1.06, 1], ["Bonami", 1.62, 1.56], ["Skills", 3.1, 3], ["Journey", 4.04, 4], ["Certificates", 6.3, 6], ["Contact", 7.6, 7]];
 // The line at the top of every scene: what this is, its name, and what the picture means
 const CONTEXT = {
   Garage: ["Welcome", "Shubham Ahuja, AI engineer", "A race weekend in my garage. Each stop shows one part of my work."],
@@ -155,6 +156,7 @@ const CONTEXT = {
   "The start": ["Project 2 of 3", "RaceMind AI", "Red car: you. See-through car: the AI I trained."],
   "RaceMind AI": ["Project 2 of 3", "RaceMind AI", "Each see-through car is my AI after a different amount of practice."],
   "Anomaly Detection": ["Project 3 of 3", "Anomaly Detection Pipeline", "Each dot is a location report. Our system finds the one that is wrong."],
+  "Side quests": ["Side quests", "Qualifying lap", "Smaller projects from my GitHub. Each big screen is one of them."],
   Upthrust: ["Internship 1 of 2", "Upthrust.io", "The three stands are the three AI agent systems I built there."],
   Bonami: ["Internship 2 of 2", "Bonami Software", "The wall shows client issues going from open to done."],
   Skills: ["Skills", "What I work with", "Each tyre carries one group of skills."],
@@ -162,10 +164,10 @@ const CONTEXT = {
   Certificates: ["Certificates", "Research, certificates and hackathons", "Each stand holds one achievement."],
   Contact: ["Contact", "Let's talk", "Send a message, or take my résumé."],
 };
-const CHAPTER = { Driver: "Who I am", Projects: "Three live apps", Internships: "Two teams, 2025 and 2026", Skills: "What I work with", Journey: "2023 to today", Certificates: "Research and awards", Contact: "Let's talk" };
+const CHAPTER = { Driver: "Who I am", Projects: "Three live apps", "Side quests": "Five smaller projects", Internships: "Two teams, 2025 and 2026", Skills: "What I work with", Journey: "2023 to today", Certificates: "Research and awards", Contact: "Let's talk" };
 const NS = STOPS.length;
 // What visitors choose from: [sign, scenes it covers, where a click lands (or a board that opens), sign position on the map panel]
-const SIGNS = [["Driver", ["Garage"], -1, 340, 152], ["Projects", ["Vehicle Console", "Cockpit", "The start", "RaceMind AI", "Anomaly Detection"], "board", 200, 86], ["Side quests", [], "board", 236, 176], ["Internships", ["Upthrust", "Bonami"], "board", 152, 148], ["Skills", ["Skills"], 3.1, 142, 230], ["Journey", ["Journey"], 4.04, 212, 230], ["Certificates", ["Certificates"], 6.3, 256, 262], ["Contact", ["Contact"], 7.6, 338, 208]];
+const SIGNS = [["Driver", ["Garage"], -1, 340, 152], ["Projects", ["Vehicle Console", "Cockpit", "The start", "RaceMind AI", "Anomaly Detection"], "board", 200, 86], ["Side quests", ["Side quests"], "board", 236, 176], ["Internships", ["Upthrust", "Bonami"], "board", 152, 148], ["Skills", ["Skills"], 3.1, 142, 230], ["Journey", ["Journey"], 4.04, 212, 230], ["Certificates", ["Certificates"], 6.3, 256, 262], ["Contact", ["Contact"], 7.6, 338, 208]];
 const signOf = (scene) => SIGNS.findIndex((x) => x[1].includes(scene));
 $("#map").innerHTML = `<path d="${loop}" class="road"/>${STOPS.map(([n], i) => `<path d="${loop}" class="seg s${signOf(n)}" data-go="${SIGNS[signOf(n)][0]}" pathLength="${NS}" stroke-dasharray="1.02 ${NS}" stroke-dashoffset="${-i}"/>`).join("")}<g class="me"><path d="M-11 -2.2L-4 -3.4L4 -4.4L9 -3L9 3L4 4.4L-4 3.4L-11 2.2Z"/><path class="tyres" d="M-8.5 -6.2h4.6v3h-4.6zM-8.5 3.2h4.6v3h-4.6zM4 -7.2h5.4v3.4h-5.4zM4 3.8h5.4v3.4h-5.4z"/></g>`;
 $("header svg").innerHTML = '<path fill="#f4f0e8" d="M40.55 0L110.8 0L104.9 22L42.9 22L38.35 39L86.35 39L96.6 53L87.75 86L70 100L0 100L5.9 78L67.9 78L72.45 61L24.45 61L14.2 47L23.04 14ZM90 100L150.8 0L178.8 0L186 100L162 100L156.76 30L114 100Z"/><path fill="#e10a1d" d="M125 100L148.18 62L151 100Z"/>';
@@ -236,13 +238,13 @@ function listen(now) { // runs every frame, even when the picture is still
 
 // The page is a row of sections. P is the story position: -1..0 garage, 0..0.8 race, then one whole number per section:
 // 1 pit wall, 2 fault, 3 pit stop, 4 boards, 5 finish, 6 trophies, 7 contact.
-const SEG = [1150, 1000, 380, 260, 340, 500, 160, 420, 150], SUM = SEG.reduce((a, b) => a + b, 0); $("#scroll").style.height = SUM + 100 + "vh";
+const SEG = [1150, 1000, 380, 260, 340, 500, 160, 420, 150, 480], SUM = SEG.reduce((a, b) => a + b, 0); $("#scroll").style.height = SUM + 100 + "vh";
 const LENGTH = SUM / 100, PACE = 1.15; // whole story in screens, and top speed in screens a second
-const ORDER = [0, 1, 3, 2, 4, 5, 6, 7, 8]; // the third project is told before the internships, so each kind of work stays together
+const ORDER = [0, 1, 3, 9, 2, 4, 5, 6, 7, 8]; // the third project is told before the internships, then the side quests (9), so each kind of work stays together
 const EDGE = ORDER.reduce((a, i) => [...a, a.at(-1) + SEG[i] / SUM], [0]);
-function toP(w) { let j = EDGE.findIndex((e) => w < e) - 1; if (j < 0) j = SEG.length - 1; const i = ORDER[j], u = Math.min(1, Math.max(0, (w - EDGE[j]) / (EDGE[j + 1] - EDGE[j]))); return i === 0 ? u - 1 : i === 1 ? u * 0.8 : i - 1 + u; }
+function toP(w) { let j = EDGE.findIndex((e) => w < e) - 1; if (j < 0) j = SEG.length - 1; const i = ORDER[j], u = Math.min(1, Math.max(0, (w - EDGE[j]) / (EDGE[j + 1] - EDGE[j]))); return i === 0 ? u - 1 : i === 1 ? u * 0.8 : i - 1 + Math.min(u, 0.99999); }
 function toW(p) { const i = p < 0 ? 0 : p < 0.8 ? 1 : Math.min(SEG.length - 1, Math.floor(Math.max(1, p)) + 1), u = i === 0 ? p + 1 : i === 1 ? p / 0.8 : Math.max(1, p) - (i - 1), j = ORDER.indexOf(i); return EDGE[j] + u * (EDGE[j + 1] - EDGE[j]); }
-const modeOf = (p) => (p < 0 ? "garage" : p >= 2.2 && p < 3 ? "data" : p >= 3 && p < 4 ? "pit" : p >= 6 ? "podium" : "track");
+const modeOf = (p) => (p < 0 ? "garage" : p >= 8 ? "track" : p >= 2.2 && p < 3 ? "data" : p >= 3 && p < 4 ? "pit" : p >= 6 ? "podium" : "track");
 let mode = null; const late = {};
 /** The later scenes are built after the page has opened, or at once if the visitor jumps ahead. */
 function need(m) {
@@ -395,7 +397,7 @@ function frame(now) {
   const far = Math.abs(goal - w) * LENGTH; if (calm) w = goal;
   else { const top = ((PACE + Math.max(0, far - 1.2) * 0.9) / LENGTH), h = Math.min(dt, 0.05); speed += (30 * (goal - w) - 11 * speed) * h; speed = Math.max(-top, Math.min(top, speed)); const was = goal - w; w += speed * h; if ((goal - w) * was < 0 || (Math.abs(goal - w) < 5e-5 && Math.abs(speed) < 4e-4)) { w = goal; speed = 0; } }
   const P = toP(w), here = modeOf(P); if (here !== mode) enter(here); if (here === "garage") return opening(P + 1, raw); if (here !== "track") { p = P; lastP = P; return special(P, now, raw); }
-  p = P; rush.uniforms.g.value = calm ? 0 : ss(2.02, 2.2, p) * (p < 2.21 ? 1 : 0); rush.uniforms.t.value = p * 260; veil("#0d0e10", p > 5.9 ? ss(5.95, 6, p) : p >= 4 ? 1 - ss(4, 4.03, p) : p >= 2 ? 1 - ss(2, 2.03, p) : p >= 1 ? Math.max(1 - ss(1, 1.035, p), ss(1.98, 2, p)) : Math.max(1 - ss(0, 0.012, p), ss(0.79, 0.8, p)));
+  p = P; rush.uniforms.g.value = calm ? 0 : ss(2.02, 2.2, p) * (p < 2.21 ? 1 : 0); rush.uniforms.t.value = p * 260; veil("#0d0e10", p >= 8 ? Math.max(1 - ss(8, 8.02, p), ss(8.985, 9, p)) : p > 5.9 ? ss(5.95, 6, p) : p >= 4 ? 1 - ss(4, 4.03, p) : p >= 2 ? 1 - ss(2, 2.03, p) : p >= 1 ? Math.max(1 - ss(1, 1.035, p), ss(1.98, 2, p)) : Math.max(1 - ss(0, 0.012, p), ss(0.79, 0.8, p)));
   // --- The start. The page waits here until the visitor launches, or moves on.
   const goalP = toP(goal);
   if (launch.phase === "done" && p < 0.1) launch.phase = "idle";
@@ -424,7 +426,7 @@ function frame(now) {
   }
   // Five lights: on one at a time, then out
   const live = launch.active, n = live ? launch.lamps : Math.floor(ss(0, 1, (p - 0.13) / 0.055) * 5.001), out = live ? launch.phase === "go" : p >= P0 - 0.003 || launch.phase === "idle"; lights.forEach((m, i) => (!out && (live || p > 0.125) && i < n ? m.color.setRGB(7, 0.25, 0.2) : m.color.set("#1a0505")));
-  wall.update(p, pose.p); boards.update(p); smoke.material.uniforms.t.value = t; key.target.position.copy(pose.p); key.position.copy(pose.p).add(tmp.set(-9, 17, 8)); sky.position.copy(camera.position);
+  wall.update(p, pose.p); boards.update(p); quests.update(p); smoke.material.uniforms.t.value = t; key.target.position.copy(pose.p); key.position.copy(pose.p).add(tmp.set(-9, 17, 8)); sky.position.copy(camera.position);
 
   if (look) { orbit.target.copy(heroRoot.position).setY(0.5); orbit.update(); camera.fov = innerWidth < innerHeight ? 58 : 38; }
   else { const [c, l, f, st] = shot(p, pose); still = st; if (innerWidth < innerHeight && c.distanceTo(l) < 10) c.sub(l).multiplyScalar(1.32).add(l); /* tall screens step back so the car fits */ camera.position.copy(c); if (!calm && !still && pose.speed > 5) camera.position.y += Math.sin(t * 61) * 0.00012 * pose.speed; camera.lookAt(l); camera.fov = innerWidth < innerHeight ? Math.min(82, f * 1.55) : f; }

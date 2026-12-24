@@ -6,7 +6,7 @@ import { wheel } from "./car.js";
 import { buildDriver } from "./driver.js";
 import { tex, FONT, drawMark, drawNumber, RED, BONE, INK } from "./decals.js";
 import { ss } from "./garage.js";
-import { inProject, projectCard, trophyCopy, TROPHIES, UPTHRUST, BONAMI, CERTS } from "./content.js";
+import { LAPS, lapCard, inProject, projectCard, trophyCopy, TROPHIES, UPTHRUST, BONAMI, CERTS } from "./content.js";
 const V = (x, y, z) => new THREE.Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2;
 let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), gauss = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
 const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
@@ -17,7 +17,11 @@ const glowShader = (color) => new THREE.ShaderMaterial({ transparent: true, dept
 
 // Race time for the part of the lap after scene 6. p: 1-2 pit wall, 2-3 fault, 3-4 pit stop, 4-5 boards, 5-6 finish.
 export const T_WALL = 9.3, T_FAULT = 11, T_PIT = 11.15, T_LINE = 14.2;
+// The qualifying lap (story position 8 to 9): the car pauses before each big screen, then runs on to the next
+const QUEST_S = LAPS.map((_, i) => 122 + i * 23), timeAt = (s) => { let a = 2, b = 6; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; heroPose(m).s < s ? (a = m) : (b = m); } return a; };
+const questTime = (u) => { const n = LAPS.length, x = Math.min(n - 1e-6, Math.max(0, u * n)), i = Math.floor(x), f = x - i; return timeAt(QUEST_S[i] - 16.5 + f * 2.5 + (i < n - 1 ? 20.5 : 9) * ss(0.78, 1, f)); };
 export function lateTime(p, T_MAX) {
+  if (p >= 8) return questTime(p - 8);
   if (p < 2) return mix(T_WALL, T_FAULT, p - 1); if (p < 3) return mix(T_FAULT, T_PIT, ss(2, 2.2, p)); if (p < 4) return T_PIT;
   if (p < 5) return mix(T_PIT, T_LINE, p - 4); return p < 5.4 ? mix(T_LINE, GHOST_END, (p - 5) / 0.4) : mix(GHOST_END, T_MAX, Math.min(1, (p - 5.4) / 0.42));
 }
@@ -38,6 +42,7 @@ const crossing = (s) => { for (let t = T_PIT; t < GHOST_END; t += 0.01) if (hero
 const cross = BOARD_S.map(crossing);
 const fault = (found) => projectCard("anomaly", found ? "<small>You spotted the bad point before the system did.</small>" : "");
 export const LATE_COPY = [
+  ...LAPS.map((x, i) => [8 + (i + 0.06) / LAPS.length, 8 + (i + 0.9) / LAPS.length, lapCard(x, i)]),
   [1.03, 1.55, UPTHRUST],
   [1.58, 1.985, BONAMI],
   [2.03, 2.3, inProject("anomaly", "<h2>Now, a different kind of signal.</h2><p>From one race car to thousands of live locations.</p>")],
@@ -104,7 +109,22 @@ export function addBoards(scene) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(17.4, 3.23), new THREE.MeshBasicMaterial({ map })); p.position.set(0, 7, 0.27); g.add(p);
     const edge = new THREE.Mesh(mergeGeometries([box(17.7, 0.07, 0.1, 0, 5.2, 0.24), box(17.7, 0.07, 0.1, 0, 8.78, 0.24)]), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.15, 0.2) })); g.add(edge);
   });
-  return { update(p) { root.visible = p > 3.9; } };
+  return { update(p) { root.visible = p > 3.9 && p < 8; } };
+}
+
+// --- Side quests: five big screens beside the straight, one for each
+export function addQuests(scene) {
+  const PINK = "#ff86c8", steel = new THREE.MeshStandardMaterial({ color: "#23262c", roughness: 0.5, metalness: 0.6 }), root = new THREE.Group(); scene.add(root);
+  LAPS.forEach(([name, , num, label, stack], i) => {
+    const a = at(QUEST_S[i], -9.4), g = new THREE.Group(); g.position.copy(a.p); g.rotation.y = Math.atan2(-a.dir.x, -a.dir.z) - 0.3; root.add(g);
+    g.add(new THREE.Mesh(mergeGeometries([box(0.28, 2.2, 0.28, -3.2, 1.1), box(0.28, 2.2, 0.28, 3.2, 1.1), box(9.3, 5.1, 0.4, 0, 4.5), box(7.4, 0.2, 1.5, 0, 0.1)]), steel));
+    const map = tex(1440, 768, (c, w, h) => { c.fillStyle = "#0b0c10"; c.fillRect(0, 0, w, h); c.fillStyle = PINK; c.fillRect(0, 0, w, 128); c.fillStyle = "#0d0e10"; c.textBaseline = "middle"; c.textAlign = "left"; c.font = FONT(84); c.fillText("SIDE QUEST", 48, 70); c.textAlign = "right"; c.fillText(`Q${i + 1}`, w - 48, 70);
+      c.textAlign = "left"; c.fillStyle = BONE; let px = 132, lines; do { px -= 4; c.font = FONT(px); lines = [""]; for (const x of name.split(" ")) { const L = lines.at(-1), t = L ? `${L} ${x}` : x; c.measureText(t).width > w - 96 ? lines.push(x) : (lines[lines.length - 1] = t); } } while (lines.length > 2 || c.measureText(lines[0]).width > w - 96); lines.forEach((l, k) => c.fillText(l, 48, 230 + k * px * 1.04));
+      c.fillStyle = PINK; c.font = FONT(150); c.fillText(num, 48, 540); c.fillStyle = "#d6d1c6"; c.font = FONT(50, 600); c.fillText(label, 48, 658, w - 96); });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.8), new THREE.MeshBasicMaterial({ map })); p.position.set(0, 4.5, 0.21); g.add(p);
+    g.add(new THREE.Mesh(box(9.3, 0.08, 0.1, 0, 7.08, 0.2), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.9, 2) })));
+  });
+  root.visible = false; return { update(p) { root.visible = p >= 8; } };
 }
 
 // --- Shared by the three indoor scenes below
