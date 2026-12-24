@@ -35,3 +35,10 @@ export const trophyCopy = ([a, b, c, ids, l]) => `<h2>${a}</h2><p class="big">${
 const job = (n, company, role, when, points, extra = "") => `<article class="job"><p class="kind">Internship ${n} of 2</p><h2>${company}</h2><p class="big">${role}</p><p class="stack">${when}</p><ul>${points.map((x) => `<li>${x}</li>`).join("")}</ul>${extra}</article>`;
 export const UPTHRUST = job(1, "Upthrust.io", "AI Engineer Intern", "Jun 2025 to Sep 2025", ["Built 3 multi-agent systems reading 500+ ad campaigns a day", "Cut manual analysis time by 65%", "Ran 200+ automated processes a month across 6+ platforms"], `<p class="stack">CrewAI, Claude via MCP, n8n, Google Ads API</p>${certButtons(["upthrust"])}`);
 export const BONAMI = job(2, "Bonami Software", "Operations Analyst Intern", "Sep 2026 to present", ["Works directly with clients and fixes their software issues, including major bugs", "Adds features and builds automations in the client's platform", "Plans improvements with stakeholders and developers"]);
+
+// Everything of one kind on one board, set out like cars on a starting grid
+const slot = (n, body, scene, wide = "", label = `P${n + 1}`) => `<li class="slot ${wide}" style="--n:${n}"><span class="pos">${label}</span>${body}<button type="button" class="watch" data-scene="${scene}">Watch it on track</button></li>`;
+export const BOARDS = {
+  Projects: ["Projects", "Three working apps. Open any of them.", [["vehicle", "Vehicle Console"], ["racemind", "RaceMind AI"], ["anomaly", "Anomaly Detection"]].map(([k, scene], i) => { const p = PROJECTS[k]; return slot(i, `<a class="shot" href="${p.live}" target="_blank" rel="noopener"><img src="/projects/${p.img}.webp" alt="${p.name}, the running app" width="1280" height="800" /></a><h3>${p.name}</h3><p>${p.what}</p>${facts(p.facts.slice(0, 2))}<p class="stack">${p.stack}</p><nav>${link("Open live demo", p.live)}${link("See the code", p.code)}</nav>`, scene); }).join("")],
+  Internships: ["Internships", "Two teams, two seasons.", [[UPTHRUST, "Upthrust", "2025"], [BONAMI, "Bonami", "2026, now"]].map(([html, scene, year], i) => slot(i, html, scene, "wide", year)).join("")],
+};

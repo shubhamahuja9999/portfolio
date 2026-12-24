@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { wheel } from "./car.js";
-import { buildDriver, bend } from "./driver.js";
+import { buildDriver, bend, HELMET } from "./driver.js";
 import { stage, staged } from "./stage.js";
 import { drawMark, drawNumber, tex, FONT, RED, BONE, INK } from "./decals.js";
 import { trackXY } from "./path.js";
@@ -82,7 +82,7 @@ export function buildGarage(hero, light) {
   const glass = { mesh: null, set(geo) { this.mesh = add(geo, glassMat, scene, false); this.mesh.renderOrder = 6; this.mesh.visible = false; } };
 
   // --- People
-  const d = buildDriver(); scene.add(d.root); d.root.traverse((o) => { if (o.isMesh || o.isInstancedMesh) o.castShadow = true; });
+  const d = buildDriver({ light }); scene.add(d.root); d.root.traverse((o) => { if (o.isMesh || o.isInstancedMesh) o.castShadow = true; });
   const HOME = V(-1.95, 0, -1.55), FACE = 0.1;
   const stepLeg = new d.Limb(d.sleeve, [0.095, 0.085, 0.074, 0.064, 0.058, 0.054], V(-1, 0, 0)), stepBoot = d.boot(); scene.add(stepLeg.mesh, stepBoot);
   const grips = {}; for (const s of [1, -1]) { const h = (grips[s] = d.hand(s, 1)); h.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(0, 0, -1).cross(V(s, 0, 0)), V(0, 0, -1), V(s, 0, 0))); h.position.set(-s * 0.148, 0.004, 0.066); const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.062, 0.34, 26).translate(0, -0.205, 0), d.m.suit); arm.rotation.z = s * 0.16; h.add(arm); hero.steering.add(h); }
@@ -115,18 +115,18 @@ export function buildGarage(hero, light) {
     const inside = g > 0.685 && g < 0.79; d.face.visible = !inside; d.legs.visible = garage; H.group.visible = true; H.chin.visible = !inside; H.glass.opacity = inside ? 0.3 : 0.97; H.glass.depthWrite = !inside;
     if (garage) {
       r.position.copy(HOME); r.rotation.y = FACE; const look = ss(0.1, 0.16, g), front = ss(0.555, 0.6, g), up = ss(0.605, 0.635, g), down = ss(0.638, 0.668, g), shut = ss(0.672, 0.682, g), turn = front * Math.PI * 2 * ss(0.565, 0.615, g);
-      const tuck = V(0.3, 1.1, 0.12), hold = V(0, 1.2, 0.34), top = V(0, 2.06, 0.08), worn = V(0, 1.702, 0.002), hp = mixV(mixV(mixV(tuck, hold, front), top, up), worn, down); H.group.position.copy(hp); H.group.rotation.set(0, 0.5 * (1 - front) + turn, -0.25 * (1 - front)); H.open(mix(1, 0, shut)); if (inside) { const c = shotFor(g), a = c.l.clone().sub(c.p).normalize(); H.group.rotation.order = "YXZ"; H.group.rotation.set(-Math.asin(a.y), Math.atan2(a.x, a.z) - FACE, 0); }
+      const tuck = V(0.3, 1.1, 0.12), hold = V(0, 1.2, 0.34), top = V(0, 2.06, 0.08), worn = V(0, 1.677, 0.03), hp = mixV(mixV(mixV(tuck, hold, front), top, up), worn, down); H.group.position.copy(hp); H.group.rotation.set(0, 0.5 * (1 - front) + turn, -0.25 * (1 - front)); H.open(mix(1, 0, shut)); if (inside) { const c = shotFor(g), a = c.l.clone().sub(c.p).normalize(); H.group.rotation.order = "YXZ"; H.group.rotation.set(-Math.asin(a.y), Math.atan2(a.x, a.z) - FACE, 0); }
       const press2 = clamp((1.98 - hp.y) / 0.2) * (down > 0 ? 1 : 0); d.hair.scale.set(1 - 0.1 * press2, 1 - 0.22 * press2, 1 - 0.1 * press2); d.hair.visible = down < 0.85;
       const rest = 1 - front, drop = ss(0.7, 0.72, g);
       for (const s of [1, -1]) {
-        const grip = V(hp.x + s * 0.178, hp.y - 0.035 - 0.05 * up, hp.z + 0.01), relaxed = V(s * 0.3, 0.9, 0.09), under = V(tuck.x + 0.12, tuck.y - 0.1, tuck.z + 0.17), start = s > 0 ? under : relaxed, w = mixV(mixV(start, grip.clone().add(V(s * 0.012, -0.055, 0)), front), relaxed, drop);
+        const grip = V(hp.x + s * 0.178 * HELMET, hp.y - 0.035 - 0.05 * up, hp.z + 0.01), relaxed = V(s * 0.3, 0.9, 0.09), under = V(tuck.x + 0.12, tuck.y - 0.1, tuck.z + 0.17), start = s > 0 ? under : relaxed, w = mixV(mixV(start, grip.clone().add(V(s * 0.012, -0.055, 0)), front), relaxed, drop);
         const fRest = s > 0 ? V(-0.55, -0.1, 0.7) : V(-0.12, -1, 0.22), fHold = V(-s * 0.1, 0.95, 0.3), pRest = s > 0 ? V(-0.7, 0.5, -0.6) : V(1, 0, 0.1), pHold = V(-s, 0.05, 0.02);
         d.reach(s, w, mixV(mixV(fRest, fHold, front), V(-s * 0.12, -1, 0.22), drop), mixV(mixV(pRest, pHold, front), V(-s, 0, 0.1), drop), mixV(V(s * 0.7, -0.35, -0.75), V(s * 1, -0.5, -0.1), front * (1 - drop)), 0);
       }
       d.face.rotation.set(mix(0.5, -0.02, look) + 0.12 * front * (1 - up) - 0.16 * up * (1 - down) + (g < 0.27 ? head[1] * 0.12 * look : 0), (g < 0.27 ? head[0] * 0.3 * look : 0), 0); d.eyes.forEach((e) => e.rotation.set(g < 0.27 ? head[1] * 0.15 : 0, g < 0.27 ? head[0] * 0.25 : 0, 0));
     } else if (climbing) {
       // Standing in the cockpit, hands on the halo, then dropping into the seat
-      const drop = ss(0.85, 0.87, g); r.rotation.y = Math.PI; r.position.set(0, mix(-0.28, -0.9, drop), mix(0.03, 0.0, drop)); H.group.position.set(0, 1.702, 0.002); H.group.rotation.set(0, 0, 0); H.open(0); d.hair.visible = false; d.face.visible = false;
+      const drop = ss(0.85, 0.87, g); r.rotation.y = Math.PI; r.position.set(0, mix(-0.28, -0.9, drop), mix(0.03, 0.0, drop)); H.group.position.set(0, 1.677, 0.03); H.group.rotation.set(0, 0, 0); H.open(0); d.hair.visible = false; d.face.visible = false;
       for (const s of [1, -1]) { const wx = -s * 0.262, wrist = V(-wx, 0.93 - r.position.y, 0.13 + r.position.z + 0.02); const lift = 1 - ss(0.824, 0.836, g); wrist.y += lift * 0.16; d.reach(s, wrist, V(0, -0.75, 0.6), V(-s * 0.35, -0.6, -0.7), V(s * 1, 0.1, -0.4), 1); }
     }
     if (stepLeg.mesh.visible) { const k = ss(0.793, 0.812, g), sole = V(-0.02, mix(1.12, 0.565, k), mix(0.1, -0.08, k)), ankle = sole.clone().add(V(0, 0.15, 0.03)), hip = V(-0.34, mix(1.75, 1.42, k), 0.2), { mid, end } = bend(hip, ankle, 0.45, 0.4, V(0.35, 0.2, -1)); stepLeg.set(hip, mid, end); stepBoot.position.copy(sole); stepBoot.rotation.set(mix(0.35, 0, k), Math.PI, 0); }

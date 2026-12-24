@@ -7,7 +7,7 @@ const nextConfig = {
   },
   // Pictures and fonts rarely change, so browsers may keep them for a day.
   async headers() {
-    return ["/projects/:file*", "/certificates/:file*", "/fonts/:file*"].map((source) => ({
+    return ["/projects/:file*", "/certificates/:file*", "/fonts/:file*", "/person.bin"].map((source) => ({
       source,
       headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
     }));

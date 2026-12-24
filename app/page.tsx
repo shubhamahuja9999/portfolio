@@ -45,6 +45,7 @@ export default function Page() {
       <nav id="track" aria-label="Scenes">
         <svg id="map" viewBox="0 0 220 170" aria-hidden="true" />
         <div id="stops" />
+        <strong>Where to? <em>Click a sign</em></strong>
         <p><b id="here">Garage</b><span id="clock" /></p>
         <button id="menu" type="button" aria-label="Choose a scene" aria-expanded="false" aria-controls="list" />
       </nav>
@@ -76,6 +77,13 @@ export default function Page() {
         <img alt="" />
         <p />
         <button type="button">Close</button>
+      </dialog>
+      <dialog id="board">
+        <header>
+          <div><h2 /><p /></div>
+          <button className="shut" type="button">Back to the race</button>
+        </header>
+        <ol />
       </dialog>
       <main id="scroll" />
       <StartRace />

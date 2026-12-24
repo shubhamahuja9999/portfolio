@@ -8,10 +8,11 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { buildCar, ghostGeometry } from "./car.js";
 import { buildTrack } from "./track.js";
 import { at, ghosts, heroPose, trackXY, T_MAX, GHOST_END, FINISH } from "./path.js";
-import { inProject, projectCard, preloadPictures, CERTS } from "./content.js";
+import { inProject, projectCard, preloadPictures, BOARDS, CERTS } from "./content.js";
 import { Launch } from "./launch.js";
 import { Sound, gearbox } from "./sound.js";
 import { addWall, addBoards, buildData, buildPit, buildPodium, lateTime, setFound, T_WALL, trophyAt, LATE_COPY, LATE_RADIO, LATE_CUES } from "./finale.js";
+import { loadPerson } from "./person.js";
 import { buildGarage, CUES, COPY as GCOPY, HUD, RADIO } from "./garage.js";
 
 const $ = (s) => document.querySelector(s), lamps = [...document.querySelectorAll("#load span")];
@@ -27,6 +28,7 @@ renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 
 // Integrated and phone graphics start in a lighter mode; everything else starts at full quality.
 const gpu = (() => { const g = renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ""; })();
 const light = phone || (/Intel|Mali|Adreno|SwiftShader/i.test(gpu) && !/Arc/i.test(gpu));
+const person = loadPerson(); person.catch(() => {}); // handled where it is awaited
 const scene = new THREE.Scene(); scene.fog = new THREE.FogExp2("#0d0a10", 0.0032);
 const camera = new THREE.PerspectiveCamera(40, 1, 0.08, 1500);
 
@@ -42,7 +44,7 @@ await step(1);
 
 const { lights, sky } = buildTrack(scene), wall = addWall(scene, light), boards = addBoards(scene); await step(2);
 const hero = buildCar(); const heroRoot = new THREE.Group(); heroRoot.add(hero.car); scene.add(heroRoot); await step(3);
-const garage = buildGarage(hero, light); garage.scene.environment = scene.environment;
+await person; const garage = buildGarage(hero, light); garage.scene.environment = scene.environment;
 
 // Soft contact shadow
 const blob = new THREE.CanvasTexture(Object.assign(document.createElement("canvas"), { width: 128, height: 256 }));
@@ -139,7 +141,13 @@ function shot(p, h) {
 const xs = trackXY.map((q) => q[0]), ys = trackXY.map((q) => q[1]), mx = Math.min(...xs), my = Math.max(...ys), ms = Math.min(200 / (Math.max(...xs) - mx), 150 / (my - Math.min(...ys)));
 const mp = (x, z) => [(10 + (x - mx) * ms).toFixed(1), (10 + (my + z) * ms).toFixed(1)];
 const loop = `M${trackXY.map(([x, y]) => mp(x, -y)).join("L")}Z`;
-$("#map").innerHTML = `<path d="${loop}" class="road"/><path d="${loop}" class="done" pathLength="1"/><circle r="7" class="me"/>`;
+// Scenes in story order, used by the arrow keys: [name, where a jump lands, where the section begins]
+const STOPS = [["Garage", -1, -1], ["Vehicle Console", -0.708, -0.73], ["Cockpit", -0.21, -0.45], ["The start", 0.006, 0], ["RaceMind AI", 0.71, 0.2], ["Upthrust", 1.06, 1], ["Bonami", 1.62, 1.56], ["Anomaly Detection", 2.7, 2], ["Skills", 3.1, 3], ["Journey", 4.04, 4], ["Certificates", 6.3, 6], ["Contact", 7.6, 7]];
+const NS = STOPS.length;
+// What visitors choose from: [sign, scenes it covers, where a click lands (or a board that opens), sign position on the map panel]
+const SIGNS = [["Driver", ["Garage", "Cockpit", "The start"], -0.8, 290, 103], ["Projects", ["Vehicle Console", "RaceMind AI", "Anomaly Detection"], "board", 106, 50], ["Internships", ["Upthrust", "Bonami"], "board", 160, 154], ["Skills", ["Skills"], 3.1, 142, 230], ["Journey", ["Journey"], 4.04, 212, 230], ["Certificates", ["Certificates"], 6.3, 256, 262], ["Contact", ["Contact"], 7.6, 338, 208]];
+const signOf = (scene) => SIGNS.findIndex((x) => x[1].includes(scene));
+$("#map").innerHTML = `<path d="${loop}" class="road"/>${STOPS.map(([n], i) => `<path d="${loop}" class="seg s${signOf(n)}" data-go="${SIGNS[signOf(n)][0]}" pathLength="${NS}" stroke-dasharray="1.02 ${NS}" stroke-dashoffset="${-i}"/>`).join("")}<g class="me"><path d="M-11 -2.2L-4 -3.4L4 -4.4L9 -3L9 3L4 4.4L-4 3.4L-11 2.2Z"/><path class="tyres" d="M-8.5 -6.2h4.6v3h-4.6zM-8.5 3.2h4.6v3h-4.6zM4 -7.2h5.4v3.4h-5.4zM4 3.8h5.4v3.4h-5.4z"/></g>`;
 $("header svg").innerHTML = '<path fill="#f4f0e8" d="M40.55 0L110.8 0L104.9 22L42.9 22L38.35 39L86.35 39L96.6 53L87.75 86L70 100L0 100L5.9 78L67.9 78L72.45 61L24.45 61L14.2 47L23.04 14ZM90 100L150.8 0L178.8 0L186 100L162 100L156.76 30L114 100Z"/><path fill="#e10a1d" d="M125 100L148.18 62L151 100Z"/>';
 
 let still = false, look = false, inGarage = null; const orbit = new OrbitControls(camera, document.body); orbit.enabled = false; orbit.enableDamping = true; orbit.minDistance = 2.2; orbit.maxDistance = 14; orbit.maxPolarAngle = 1.52; orbit.enablePan = false;
@@ -276,32 +284,36 @@ function jump(x) { if (look) $("#look").click(); w = toW(x); speed = 0; lastP = 
 
 // The wheel moves the story by a small, even amount and never queues up more than about a screen.
 addEventListener("wheel", (e) => {
-  if (e.ctrlKey || look || $("#viewer").open || e.target.closest?.("#contact, #list")) return; e.preventDefault();
+  if (e.ctrlKey || look || $("#viewer").open || board.open || e.target.closest?.("#contact, #list")) return; e.preventDefault();
   const px = Math.max(-160, Math.min(160, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? innerHeight : 1))) * 0.75, max = document.documentElement.scrollHeight - innerHeight, here = w * max, leash = innerHeight * 0.95;
   scrollTo(0, Math.max(0, Math.min(max, Math.max(here - leash, Math.min(here + leash, scrollY + px))))); read();
 }, { passive: false });
-// Where things are in the story: [name, where a click lands, where the section begins]
-const STOPS = [["Garage", -1, -1], ["Vehicle Console", -0.708, -0.73], ["Cockpit", -0.21, -0.45], ["The start", 0.006, 0], ["RaceMind AI", 0.71, 0.2], ["Upthrust", 1.06, 1], ["Bonami", 1.62, 1.56], ["Anomaly Detection", 2.7, 2], ["Skills", 3.1, 3], ["Journey", 4.04, 4], ["Certificates", 6.3, 6], ["Contact", 7.6, 7]];
 const goTo = (name) => jump(STOPS.find((x) => x[0] === name)[1]);
 
-// The circuit is the menu: each dot is a scene, and car 99 moves round it as the story moves on.
-const road = $("#map .done"), me = $("#map .me"), roadLength = road.getTotalLength(), onRoad = (f) => road.getPointAtLength(Math.min(1, Math.max(0, f)) * roadLength);
-$("#stops").innerHTML = STOPS.map(([n, x]) => { const q = onRoad(toW(x)); return `<button type="button" data-go="${n}" aria-label="${n}" style="left:${(q.x / 2.2).toFixed(2)}%;top:${(q.y / 1.7).toFixed(2)}%" class="${q.x > 120 ? "left" : ""}"></button>`; }).join("");
-$("#list").innerHTML = STOPS.map(([n]) => `<li><button type="button" data-go="${n}">${n}</button></li>`).join("");
+// The circuit is the menu: a few signs stand round it, and car 99 drives along it as the story moves on.
+const road = $("#map .road"), me = $("#map .me"), roadLength = road.getTotalLength(), onRoad = (f) => road.getPointAtLength(Math.min(1, Math.max(0, f)) * roadLength), begins = STOPS.map((x) => toW(x[2]));
+const lapAt = (v) => { let i = NS - 1; while (i && v < begins[i] - 1e-6) i--; return (i + (v - begins[i]) / ((begins[i + 1] ?? 1) - begins[i])) / NS; }; // every scene gets an equal stretch of track
+$("#stops").innerHTML = SIGNS.map(([n, , , x, y], i) => `<button type="button" data-go="${n}" style="left:${x}px;top:${y}px" class="s${i}">${n}</button>`).join("");
+$("#list").innerHTML = SIGNS.map(([n], i) => `<li class="s${i}"><button type="button" data-go="${n}">${n}</button></li>`).join("");
+const point = (n) => { const sign = SIGNS.some((x) => x[0] === n) ? n : SIGNS[signOf(n)]?.[0]; for (const el of document.querySelectorAll("#stops [data-go], #map [data-go]")) el.classList.toggle("lit", el.dataset.go === sign); $("#track").classList.toggle("aim", !!sign); };
+// Boards: all projects, or both internships, side by side
+const board = $("#board"), openBoard = (n) => { const [t, sub, html] = BOARDS[n]; held = 0; board.className = `s${SIGNS.findIndex((x) => x[0] === n)}`; $("#board h2").textContent = t; $("#board header p").textContent = sub; $("#board ol").innerHTML = html; board.setAttribute("aria-label", t); board.showModal(); board.scrollTop = 0; };
+board.addEventListener("click", (e) => { const go = e.target.closest("[data-scene]")?.dataset.scene; if (go) { board.close(); goTo(go); } else if (e.target === board || e.target.closest(".shut")) board.close(); });
+for (const box of ["#track", "#list"]) { $(box).addEventListener("pointerover", (e) => point(e.target.dataset.go || "")); $(box).addEventListener("pointerleave", () => point("")); $(box).addEventListener("focusin", (e) => point(e.target.dataset.go || "")); $(box).addEventListener("focusout", () => point("")); }
 const menu = (on) => { document.body.classList.toggle("menu", on); $("#menu").setAttribute("aria-expanded", on); };
 $("#menu").onclick = () => menu(!document.body.classList.contains("menu"));
-for (const el of [$("#stops"), $("#list")]) el.addEventListener("click", (e) => { const n = e.target.dataset.go; if (!n) return; menu(false); goTo(n); e.target.blur(); });
+for (const el of [$("#stops"), $("#list"), $("#map")]) el.addEventListener("click", (e) => { const n = e.target.closest("[data-go]")?.dataset.go; if (!n) return; menu(false); const to = SIGNS.find((x) => x[0] === n)[2]; if (to === "board") openBoard(n); else jump(to); point(""); document.activeElement?.blur?.(); });
 let hereNow = "", tracked = -1;
 function track() {
-  if (Math.abs(w - tracked) < 1e-5) return; tracked = w; const q = onRoad(w), P = toP(w); road.style.strokeDasharray = `${w} 1`; me.setAttribute("cx", q.x); me.setAttribute("cy", q.y);
-  const now = [...STOPS].reverse().find((x) => P >= x[2] - 0.004)[0], i = STOPS.findIndex((x) => x[0] === now); if (now !== hereNow) { hereNow = now; $("#here").textContent = now; for (const box of ["#stops", "#list"]) document.querySelectorAll(`${box} button`).forEach((b, k) => { b.classList.toggle("past", k < i); b.toggleAttribute("aria-current", k === i); }); }
+  if (Math.abs(w - tracked) < 1e-5) return; tracked = w; const q = onRoad(lapAt(w)), P = toP(w); const q2 = onRoad(Math.min(0.9999, lapAt(w)) + 0.004), q1 = onRoad(lapAt(w) - 0.004); me.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) rotate(${((Math.atan2(q2.y - q1.y, q2.x - q1.x) * 180) / Math.PI + 180).toFixed(1)}) scale(1.25)`);
+  const now = [...STOPS].reverse().find((x) => P >= x[2] - 0.004)[0], i = STOPS.findIndex((x) => x[0] === now); if (now !== hereNow) { hereNow = now; $("#here").textContent = now; const sign = SIGNS[signOf(now)][0]; for (const b of document.querySelectorAll("#stops button, #list button")) b.toggleAttribute("aria-current", b.dataset.go === sign); document.querySelectorAll("#map .seg").forEach((b, k) => { b.classList.toggle("past", k < i); b.classList.toggle("now", k === i); }); }
   $("#clock").textContent = mode === "track" && P > 0.2 && P < 6 ? `Lap ${Math.min(raceTime(P), GHOST_END).toFixed(1)} s` : "";
 }
 
 // Keys: hold Space (or the down arrow) to drive, up to reverse, left and right to change scene.
 const DRIVE = { Space: 1, ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 };
 addEventListener("keydown", (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || $("#viewer").open || e.target.closest?.("input, textarea")) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || $("#viewer").open || board.open || e.target.closest?.("input, textarea")) return;
   if (e.code === "Space" && e.target.closest?.("button, a")) return;
   if (launch.waiting && e.code === "Space") { e.preventDefault(); held = 0; if (!e.repeat || (launch.phase === "armed" && performance.now() - armedAt > 900)) launch.press(performance.now()); return; }
   if (e.code in DRIVE) { e.preventDefault(); if (!look) { held = DRIVE[e.code]; dirty = true; } return; }
@@ -316,7 +328,7 @@ addEventListener("keyup", (e) => { if (e.code in DRIVE) held = 0; }); addEventLi
 addEventListener("touchmove", () => menu(false), { passive: true });
 
 // Certificates open full size
-$("#copy").addEventListener("click", (e) => { const id = e.target.closest?.("[data-cert]")?.dataset.cert; if (!id) return; const i = $("#viewer img"); i.src = `/certificates/${id}.webp`; i.alt = CERTS[id]; $("#viewer p").textContent = CERTS[id]; $("#viewer").showModal(); });
+for (const box of [$("#copy"), board]) box.addEventListener("click", (e) => { const id = e.target.closest?.("[data-cert]")?.dataset.cert; if (!id) return; const i = $("#viewer img"); i.src = `/certificates/${id}.webp`; i.alt = CERTS[id]; $("#viewer p").textContent = CERTS[id]; $("#viewer").showModal(); });
 $("#viewer").addEventListener("click", (e) => { if (e.target === $("#viewer") || e.target.closest("button")) $("#viewer").close(); });
 
 // Tap the odd point out, or tap a trophy
@@ -325,8 +337,7 @@ addEventListener("pointerdown", (e) => {
   if (mode === "data" && !late.data.found() && toP(w) > 2.3 && toP(w) < 2.62 && near(late.data.bad) < 34) { late.data.find(); setFound(); if (sound && soundOn) sound.play("ping"); const el = $("#copy"); copyI = -3; el.innerHTML = "<h2>You found it.</h2><p>Before the system did. Keep scrolling.</p>"; el.style.opacity = 1; copyI = COPY.findIndex(([a, b]) => toP(w) >= a && toP(w) < b); dirty = true; }
   if (mode === "podium" && toP(w) < 7) { const i = late.podium.cups.findIndex((c) => near(tmp2.copy(c.position).setY(1.22)) < 70); if (i >= 0) { late.podium.spin(i); if (sound && soundOn) sound.play("ping"); const at = toW(trophyAt(i)); scrollTo({ top: at * (document.documentElement.scrollHeight - innerHeight), behavior: "auto" }); dirty = true; } }
 }); const tmp2 = v(0, 0, 0);
-$("#copy").addEventListener("pointerover", (e) => { const c = e.target.dataset?.ch; document.querySelectorAll("#stops button").forEach((b) => b.classList.toggle("lit", !!c && b.dataset.go === c)); });
-$("#copy").addEventListener("pointerout", () => document.querySelectorAll("#stops .lit").forEach((b) => b.classList.remove("lit")));
+$("#copy").addEventListener("pointerover", (e) => { const c = e.target.dataset?.ch; if (c) point(c); }); $("#copy").addEventListener("pointerout", () => point(""));
 $("#copy").addEventListener("click", (e) => { const c = e.target.dataset?.ch; if (c) goTo(c); });
 
 // Contact: posts to the portfolio's own /api/contact. It never claims success unless the server confirms it.

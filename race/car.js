@@ -79,20 +79,21 @@ export function strut(a, b, w = 0.05, t = 0.016) {
   g.translate(...a.clone().add(b).multiplyScalar(0.5).toArray()); return g;
 }
 
-/** Red paint with crisp carbon lower half and a bone pinstripe, all computed in the shader. */
+// Livery: satin racing red over black, a slanted bone band on the engine cover, and bone-and-yellow lines
+export const PAINT = "#c9030f", SUN = "#ffc400";
 function paint() {
-  const m = new THREE.MeshPhysicalMaterial({ color: RED, roughness: 0.34, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.1 });
+  const m = new THREE.MeshPhysicalMaterial({ color: PAINT, roughness: 0.4, metalness: 0.2, clearcoat: 0.75, clearcoatRoughness: 0.16, envMapIntensity: 1.05 });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vCar;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCar = position;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vCar;")
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vCar;
+      float band(float v, float a, float b) { float w = fwidth(v) + 0.0005; return smoothstep(a - w, a + w, v) * (1.0 - smoothstep(b - w, b + w, v)); }`)
       .replace("#include <color_fragment>", `#include <color_fragment>
-        float ax = abs(vCar.x);
-        float edge = mix(0.17, 0.33, smoothstep(-2.6, -0.5, vCar.z)) + 0.10 * smoothstep(0.1, 1.9, vCar.z);
-        float px = fwidth(vCar.y) + 0.0008;
-        float low = 1.0 - smoothstep(edge - px, edge + px, vCar.y);
-        float line = smoothstep(edge - px, edge + px, vCar.y) * (1.0 - smoothstep(edge + 0.014 - px, edge + 0.014 + px, vCar.y));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.013, 0.015), low);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.86, 0.79), line);`);
+        { float ax = abs(vCar.x), z = vCar.z, y = vCar.y; vec3 ink = vec3(0.010, 0.011, 0.013), bone = vec3(0.62, 0.60, 0.55), sun = vec3(1.0, 0.55, 0.0);
+        float edge = mix(0.17, 0.345, smoothstep(-2.6, -0.5, z)) + 0.15 * smoothstep(0.2, 1.9, z) - 0.05 * exp(-pow((z + 0.1) / 0.45, 2.0)), over = y - edge;
+        diffuseColor.rgb = mix(diffuseColor.rgb, bone, band(over, 0.0, 0.016)); diffuseColor.rgb = mix(diffuseColor.rgb, sun, band(over, 0.025, 0.034)); diffuseColor.rgb = mix(diffuseColor.rgb, ink, band(over, -9.0, 0.0));
+        float up = smoothstep(0.50, 0.505, y - 0.12 * smoothstep(0.9, 1.6, z) * -1.0) * step(ax, 0.215) * step(0.28, z), k = z + 0.85 * (y - 0.73);
+        diffuseColor.rgb = mix(diffuseColor.rgb, bone, up * band(k, 0.70, 1.35)); diffuseColor.rgb = mix(diffuseColor.rgb, ink, up * band(k, 1.35, 1.40)); diffuseColor.rgb = mix(diffuseColor.rgb, sun, up * band(k, 1.40, 1.425)); diffuseColor.rgb = mix(diffuseColor.rgb, ink, up * band(k, 0.65, 0.70));
+        float v = z + ax * 1.7, nose = step(z, -1.9) * step(0.012, over - 0.034); diffuseColor.rgb = mix(diffuseColor.rgb, bone, nose * band(v, -2.40, -2.33)); diffuseColor.rgb = mix(diffuseColor.rgb, sun, nose * band(v, -2.305, -2.28)); }`);
   };
   return m;
 }
@@ -133,13 +134,13 @@ export function buildCar(detail = 1) {
   const car = new THREE.Group(), red = paint();
   const mats = {
     carbon: new THREE.MeshPhysicalMaterial({ color: "#0b0c0e", roughness: 0.42, metalness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.25, side: THREE.DoubleSide }),
-    solid: new THREE.MeshPhysicalMaterial({ color: RED, roughness: 0.34, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06, side: THREE.DoubleSide }),
+    solid: new THREE.MeshPhysicalMaterial({ color: PAINT, roughness: 0.4, metalness: 0.2, clearcoat: 0.75, clearcoatRoughness: 0.16, side: THREE.DoubleSide }),
     bone: new THREE.MeshPhysicalMaterial({ color: BONE, roughness: 0.4, clearcoat: 1 }),
     black: new THREE.MeshStandardMaterial({ color: "#040405", roughness: 0.95, side: THREE.DoubleSide }),
     tyre: new THREE.MeshStandardMaterial({ color: "#131315", roughness: 0.82, side: THREE.DoubleSide }),
     rim: new THREE.MeshStandardMaterial({ color: "#2a2c31", roughness: 0.32, metalness: 0.9, side: THREE.DoubleSide }),
-    nut: new THREE.MeshStandardMaterial({ color: RED, roughness: 0.3, metalness: 0.7 }),
-    band: new THREE.MeshBasicMaterial({ color: "#c9c3b8", side: THREE.DoubleSide }),
+    nut: new THREE.MeshStandardMaterial({ color: SUN, roughness: 0.3, metalness: 0.7 }),
+    band: new THREE.MeshBasicMaterial({ color: "#d8141f", side: THREE.DoubleSide }),
     visor: new THREE.MeshPhysicalMaterial({ color: "#08090c", roughness: 0.05, metalness: 0.6, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.8 }),
     light: new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.15, 0.1) }),
   };
@@ -169,7 +170,7 @@ export function buildCar(detail = 1) {
   ], 70, 48), red);
   const intake = new THREE.CircleGeometry(1, 40); intake.rotateY(Math.PI); intake.scale(0.092, 0.1, 1); intake.translate(0, 0.83, 0.262); add(intake, mats.black);
   add(tube(Array.from({ length: 28 }, (_, i) => V(0.105 * Math.cos((i / 28) * TAU), 0.83 + 0.115 * Math.sin((i / 28) * TAU), 0.265)), 0.012, 80, true), mats.bone);
-  const fin = add(plate([[0.95, 0.76], [1.05, 0.88], [1.35, 0.9], [2.02, 0.84], [2.08, 0.5], [1.7, 0.6]], 0.008, 0.004), mats.solid);
+  const fin = add(plate([[0.95, 0.76], [1.05, 0.88], [1.35, 0.9], [2.02, 0.84], [2.08, 0.5], [1.7, 0.6]], 0.008, 0.004), red);
   // Roll-hoop camera
   const cam = new THREE.CapsuleGeometry(0.028, 0.24, 6, 14); cam.rotateZ(Math.PI / 2); cam.translate(0, 1.0, 0.42); add(cam, mats.carbon);
 
@@ -200,7 +201,7 @@ export function buildCar(detail = 1) {
   const fw = (i) => ({ half: 0.93, chord: (u) => (i ? 0.17 : 0.27) * (1 - 0.18 * u), y: (u) => 0.1 + i * 0.05 + 0.035 * Math.exp(-u * u * 14) + 0.03 * u * u, z: (u) => -2.86 + i * 0.17 + 0.2 * u * u, ang: (u) => 0.1 + i * 0.2 - 0.05 * u, thick: i ? 0.07 : 0.1 });
   add(wing(fw(0)), mats.solid); add(wing(fw(1)), mats.carbon); add(wing(fw(2)), mats.carbon);
   for (const s of [-1, 1]) {
-    add(plate([[-2.72, 0.05], [-2.66, 0.16], [-2.4, 0.27], [-2.18, 0.27], [-2.16, 0.06]], 0.01, 0.004).translate(s * 0.935, 0, 0), mats.solid);
+    add(plate([[-2.72, 0.05], [-2.66, 0.16], [-2.4, 0.27], [-2.18, 0.27], [-2.16, 0.06]], 0.01, 0.004).translate(s * 0.935, 0, 0), mats.carbon);
     add(plate([[-2.72, 0.11], [-2.66, 0.23], [-2.5, 0.25], [-2.52, 0.12]], 0.012, 0.003).translate(s * 0.085, 0, 0), mats.carbon);
   }
 
@@ -261,13 +262,13 @@ export function buildCar(detail = 1) {
     const m = new THREE.MeshPhysicalMaterial({ map, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 });
     const o = new THREE.Mesh(new DecalGeometry(mesh, p, rot, size), m); o.userData.decal = true; o.receiveShadow = true; car.add(o);
   };
-  const nine = numTex(BONE), sa = markTex(BONE, INK);
+  const nine = numTex(BONE), nineRed = numTex("#b8030d"), sa = markTex(BONE, INK);
   decal(tub, nine, V(0, 0.55, -1.42), new THREE.Euler(-Math.PI / 2, 0, Math.PI), V(0.3, 0.15, 0.3));
   decal(tub, sa, V(0, 0.44, -1.98), new THREE.Euler(-Math.PI / 2, 0, Math.PI), V(0.21, 0.115, 0.3));
   const names = ["PYTHON", "CREWAI", "NEXT.JS", "MCP"].map((s) => textTex(s));
   [-1, 1].forEach((s, i) => {
     const e = new THREE.Euler(0, (s * Math.PI) / 2, 0);
-    decal(cover, nine, V(s * 0.17, 0.73, 1.02), e, V(0.5, 0.25, 0.3));
+    decal(cover, nineRed, V(s * 0.17, 0.73, 1.02), e, V(0.5, 0.25, 0.3));
     decal(pods[i], textTex("AHUJA"), V(s * 0.72, 0.47, 0.32), e, V(0.86, 0.16, 0.34));
     decal(pods[i], names[i], V(s * 0.6, 0.41, 1.0), e, V(0.4, 0.075, 0.4));
     decal(tub, names[2 + i], V(s * 0.3, 0.5, -0.86), e, V(0.36, 0.0675, 0.3));
