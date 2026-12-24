@@ -45,3 +45,6 @@ body:not(.garage) #radio{bottom:auto;top:96px}
 @media(max-width:1180px){#chapters{order:3;width:100%;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}#chapters button{flex:none;padding:8px 9px;font-size:13px}header{flex-wrap:wrap;gap:6px}}
 @media(max-width:560px){#contact{padding:20px 18px;transform:translate(-50%,-44%)}#contact form{grid-template-columns:1fr;gap:10px;margin-top:14px}}
 @media(max-width:700px){#radio{white-space:normal;width:max-content;max-width:calc(100vw - 32px);font-size:17px;padding:10px 14px}}
+.skip{pointer-events:auto;font:700 14px "Saira Variable",system-ui,sans-serif;color:#15171a;background:var(--bone);padding:11px 16px;text-decoration:none;white-space:nowrap}.skip:hover{background:var(--red);color:#fff}.skip:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+#load .skip{position:absolute;left:50%;bottom:12vh;transform:translateX(-50%)}
+@media(max-width:560px){header svg{width:58px}#tools{gap:6px}#tools button,#tools .skip{padding:10px 9px;font-size:12.5px}#sound{min-width:0}}

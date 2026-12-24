@@ -4,6 +4,7 @@ A separate test page. It does not touch the portfolio site.
 
 Run `npm install` once, then `npm run dev`, and open http://localhost:5199
 
+- `resume.html`: the plain page, no JavaScript. Print it to A4 to remake `public/Shubham-Ahuja-Resume.pdf` after any edit
 - `src/garage.js`: scenes 1 to 4, their lighting, text and cameras
 - `src/driver.js`: the stand-in driver, styled after the avatar
 - `src/finale.js`: scenes 7 to 12 (pit wall, fault, pit stop, boards, trophies, contact)
