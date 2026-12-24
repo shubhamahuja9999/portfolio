@@ -1,36 +1,31 @@
 import type { Metadata } from "next";
-import {
-  Bricolage_Grotesque,
-  Hanken_Grotesk,
-  JetBrains_Mono,
-  Italianno,
-  Space_Grotesk,
-} from "next/font/google";
+import localFont from "next/font/local";
 import GlobalErrorBoundary from "@/components/GlobalErrorBoundary";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
+// Fonts are stored in the project, so a build never depends on Google Fonts answering correctly.
+const display = localFont({
+  src: "./fonts/bricolage-grotesque.woff2",
+  weight: "200 800",
   variable: "--font-display",
 });
-const tech = Space_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const tech = localFont({
+  src: "./fonts/space-grotesk.woff2",
+  weight: "300 700",
   variable: "--font-tech",
 });
-const body = Hanken_Grotesk({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+const body = localFont({
+  src: "./fonts/hanken-grotesk.woff2",
+  weight: "100 900",
   variable: "--font-body",
 });
-const mono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+const mono = localFont({
+  src: "./fonts/jetbrains-mono.woff2",
+  weight: "100 800",
   variable: "--font-mono",
 });
-const script = Italianno({
-  subsets: ["latin"],
+const script = localFont({
+  src: "./fonts/italianno.woff2",
   weight: "400",
   variable: "--font-script",
 });
