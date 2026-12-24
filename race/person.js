@@ -30,14 +30,14 @@ function subdivide(P, F, ex = null, w = 0) {
 }
 function mesh(P, F, flip = false) { const g = new THREE.BufferGeometry(), I = new Uint32Array((F.length / 4) * 6); for (let f = 0; f < F.length / 4; f++) { const [a, b, c, d] = [0, 1, 2, 3].map((k) => F[f * 4 + (flip ? 3 - k : k)]); I.set([a, b, c, a, c, d], f * 6); } g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); return g; }
 
-const NOISE = `float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+export const NOISE = `float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
-vec3 bumped(vec3 n,vec3 p,float h){vec3 a=dFdx(p),b=dFdy(p),r1=cross(b,n),r2=cross(n,a);float d=dot(a,r1);return normalize(abs(d)*n-sign(d)*(dFdx(h)*r1+dFdy(h)*r2));}`;
-/** Add colour and relief to a material from the resting shape, so patterns stay put when he moves. */
-function painted(m, key, color, relief, decl = "") {
+vec3 bumped(vec3 n,vec3 p,float h){vec3 a=dFdx(p),b=dFdy(p),r1=cross(b,n),r2=cross(n,a);float d=dot(a,r1);vec3 q=abs(d)*n-sign(d)*(dFdx(h)*r1+dFdy(h)*r2);float l=length(q);return l>1e-12?q/l:n;}`;
+/** Add colour, relief and glow (Fresnel rim, light through skin) to a material from the resting shape, so patterns stay put when he moves. */
+function painted(m, key, color, relief, glow = "") {
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 rest; attribute vec3 mask; varying vec3 vRest, vMask;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = rest; vMask = mask;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vRest, vMask;\n${NOISE}\n${decl}`).replace("#include <color_fragment>", `#include <color_fragment>\n{ vec3 r = vRest; float x = abs(r.x); ${color} }`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n{ vec3 r = vRest; float x = abs(r.x), h = 0.0; ${relief} normal = bumped(normal, -vViewPosition, h); }`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vRest, vMask;\n${NOISE}`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n{ vec3 r = vRest; float x = abs(r.x), rim = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.5); ${glow} }`).replace("#include <color_fragment>", `#include <color_fragment>\n{ vec3 r = vRest; float x = abs(r.x); ${color} }`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>\n{ vec3 r = vRest; float x = abs(r.x), h = 0.0; ${relief} normal = bumped(normal, -vViewPosition, h); }`);
   };
   m.customProgramCacheKey = () => key; return m;
 }
@@ -108,7 +108,8 @@ export const skinPaint = (m) => painted(m, "skin", `
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.17, 0.135), lip * 0.6); diffuseColor.rgb *= 1.0 - 0.45 * smoothstep(0.0014, 0.0, abs(lv)) * step(x, 0.032) * step(0.08, r.z);
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012), 1.0 - smoothstep(-0.002, 0.002, r.y + mix(0.143, 0.160, smoothstep(0.03, 0.07, r.z))));
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.030, 0.020, 0.016), clamp(vMask.x * 0.92 + vMask.y, 0.0, 0.98));`, `
-    h = 0.00013 * vn(r * 1100.0) + 0.00014 * vn(r * 320.0);`);
+    h = 0.00013 * vn(r * 1100.0) + 0.00014 * vn(r * 320.0);`, `
+    float thin = max(smoothstep(0.072, 0.084, x) * step(-0.05, r.y) * step(r.y, 0.03), exp(-pow(length(vec3(x - 0.012, r.y + 0.054, r.z - 0.134)) / 0.013, 2.0))); totalEmissiveRadiance += vec3(0.30, 0.045, 0.02) * (thin * 0.5 + 0.25) * rim * (1.0 - vMask.y);`);
 export const suitPaint = (m, J, crew) => painted(m, crew ? "crewsuit" : "suit", `
     float arm = smoothstep(0.0, 0.02, dot(vec2(x - ${J.shoulder.x.toFixed(4)}, r.y - ${J.shoulder.y.toFixed(4)}), vec2(0.658, -0.753))) * step(0.9, r.y) * step(0.17, x);
     vec2 sd = arm > 0.5 ? vec2(-(x - ${J.shoulder.x.toFixed(4)}) * 0.753 - (r.y - ${J.shoulder.y.toFixed(4)}) * 0.658, 0.0) : vec2(x - (r.y > 0.93 ? 0.122 + 0.034 * smoothstep(1.05, 1.32, r.y) : 0.165 + 0.055 * smoothstep(0.9, 0.2, r.y)), 0.0); float e = arm > 0.5 ? sd.x - 0.012 : sd.x, w = min(fwidth(e), 0.004) + 0.0004; if (arm < 0.5 && r.y > 1.37) e = -1.0;
@@ -116,7 +117,9 @@ export const suitPaint = (m, J, crew) => painted(m, crew ? "crewsuit" : "suit", 
     ${crew ? "" : `diffuseColor.rgb = mix(diffuseColor.rgb, bone, smoothstep(-0.0125 - w, -0.0125 + w, e)); diffuseColor.rgb = mix(diffuseColor.rgb, sun, smoothstep(-0.0065 - w, -0.0065 + w, e));`} diffuseColor.rgb = mix(diffuseColor.rgb, ink, smoothstep(-w, w, e)); diffuseColor.rgb *= 0.94 + 0.1 * vn(r * 35.0);`, `
     vec3 q = vec3(x, r.yz), E = vec3(${J.elbow.toArray().map((v) => v.toFixed(4))}), K = vec3(${J.knee.toArray().map((v) => v.toFixed(4))}); float n1 = vn(r * 17.0), n2 = vn(r * vec3(26.0, 34.0, 26.0) + 9.0), dE = length(q - E), dK = length(q - K), aE = dot(q - E, vec3(0.68, -0.70, 0.2));
     h = 0.0052 * exp(-dE * dE / 0.0075) * sin(aE * 175.0 + n1 * 7.0) + 0.005 * exp(-dK * dK / 0.010) * sin(r.y * 130.0 + n1 * 8.0 + x * 30.0) + 0.0042 * exp(-pow((r.y - 0.97) / 0.055, 2.0)) * sin(r.y * 120.0 + n1 * 9.0) + 0.0046 * exp(-pow((r.y - 0.2) / 0.07, 2.0)) * sin(r.y * 150.0 + n1 * 6.0) + 0.0035 * exp(-pow(length(vec2(x - 0.165, r.y - 1.33)) / 0.07, 2.0)) * sin((x + r.y) * 130.0 + n1 * 7.0);
-    h += 0.0075 * (n2 - 0.5) * (1.0 - 0.6 * smoothstep(1.15, 1.3, r.y) * smoothstep(0.16, 0.09, x)) + 0.00012 * sin(r.y * 2600.0) * sin((r.x + r.z) * 2600.0) * smoothstep(0.0007, 0.0002, fwidth(r.y));`);
+    h += 0.0075 * (n2 - 0.5) * (1.0 - 0.6 * smoothstep(1.15, 1.3, r.y) * smoothstep(0.16, 0.09, x)) + 0.00012 * sin(r.y * 2600.0) * sin((r.x + r.z) * 2600.0) * smoothstep(0.0007, 0.0002, fwidth(r.y));
+    diffuseColor.rgb *= clamp(1.0 + h * 34.0, 0.62, 1.08);`, `
+    totalEmissiveRadiance += vec3(0.35, 0.48, 0.75) * rim * 0.10;`);
 /** Hair ribbons are seen from both sides, so keep one normal for both. */
 export const hairPaint = (m) => { m.vertexColors = true; m.side = THREE.DoubleSide; m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;"); }; m.customProgramCacheKey = () => "hairs"; return m; };
 

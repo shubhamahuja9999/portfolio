@@ -11,7 +11,7 @@ import { at, ghosts, heroPose, trackXY, T_MAX, GHOST_END, FINISH } from "./path.
 import { inProject, projectCard, preloadPictures, BOARDS, CERTS } from "./content.js";
 import { Launch } from "./launch.js";
 import { Sound, gearbox } from "./sound.js";
-import { addWall, addBoards, buildData, buildPit, buildPodium, lateTime, setFound, T_WALL, trophyAt, LATE_COPY, LATE_RADIO, LATE_CUES } from "./finale.js";
+import { addWall, addBoards, buildData, buildPit, buildPodium, lateTime, setFound, T_WALL, trophyAt, LATE_COPY, LATE_CUES } from "./finale.js";
 import { loadPerson } from "./person.js";
 import { buildGarage, CUES, COPY as GCOPY, HUD, RADIO } from "./garage.js";
 
@@ -24,7 +24,7 @@ await Promise.all([document.fonts.load('italic 800 40px "Saira Variable"'), docu
 
 const renderer = new THREE.WebGLRenderer({ canvas: $("#gl"), powerPreference: "high-performance", antialias: false });
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
 // Integrated and phone graphics start in a lighter mode; everything else starts at full quality.
 const gpu = (() => { const g = renderer.getContext(), e = g.getExtension("WEBGL_debug_renderer_info"); return e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ""; })();
 const light = phone || (/Intel|Mali|Adreno|SwiftShader/i.test(gpu) && !/Arc/i.test(gpu));
@@ -38,11 +38,11 @@ const camera = new THREE.PerspectiveCamera(40, 1, 0.08, 1500);
   strip(1.1, 0.2, 16, -5, 6, 0, 16, "#eaf1ff"); strip(1.1, 0.2, 16, 5, 6, 0, 16, "#eaf1ff"); strip(9, 0.2, 0.8, 0, 7, -6, 12); strip(0.3, 1, 14, -10, 1.8, 0, 3, "#ffb9a8"); strip(0.3, 1, 14, 10, 1.8, 0, 3, "#b8ccff"); strip(40, 0.1, 40, 0, -2, 0, 0.05);
   const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(s, 0.025).texture; scene.environmentIntensity = 0.8; }
 const hemi = new THREE.HemisphereLight("#8fa3cf", "#1a1210", 0.55); scene.add(hemi);
-const key = new THREE.DirectionalLight("#fff4e6", 2.3); key.castShadow = true; key.shadow.mapSize.setScalar(light ? 1024 : 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+const key = new THREE.DirectionalLight("#fff4e6", 2.3); key.castShadow = true; key.shadow.mapSize.setScalar(light ? 1024 : 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 2.5;
 Object.assign(key.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 50 }); scene.add(key, key.target);
 await step(1);
 
-const { lights, sky } = buildTrack(scene), wall = addWall(scene, light), boards = addBoards(scene); await step(2);
+const { lights, sky } = buildTrack(scene, light), wall = addWall(scene, light), boards = addBoards(scene); await step(2);
 const hero = buildCar(); const heroRoot = new THREE.Group(); heroRoot.add(hero.car); scene.add(heroRoot); await step(3);
 await person; const garage = buildGarage(hero, light); garage.scene.environment = scene.environment;
 
@@ -51,8 +51,12 @@ const blob = new THREE.CanvasTexture(Object.assign(document.createElement("canva
 { const c = blob.image.getContext("2d"); c.filter = "blur(14px)"; c.fillStyle = "#000"; c.fillRect(28, 34, 72, 188); }
 const contact = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blob, transparent: true, opacity: 0.9, depthWrite: false })); contact.renderOrder = -5; contact.position.y = 0.002; heroRoot.add(contact);
 
+// --- Planar reflection: an upside-down copy of the car, seen through the wet patches of the track
+const puddle = light ? null : new THREE.Group(); if (puddle) { puddle.scale.y = -1; const c = hero.car.clone(true); c.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = false; o.renderOrder = -18.5; } }); /* after the ground, before the asphalt */ puddle.add(c); scene.add(puddle); puddle.userData.car = c; }
+function reflect() { if (!puddle) return; puddle.position.copy(heroRoot.position); puddle.rotation.y = heroRoot.rotation.y; const src = []; hero.car.traverse((o) => src.push(o)); let i = 0; puddle.userData.car.traverse((o) => { const q = src[i++]; if (q) { o.visible = q.visible; o.position.copy(q.position); o.quaternion.copy(q.quaternion); } }); }
+
 // --- Ghosts: see-through cars on their recorded lines
-const INFO = { "400k": ["#ff5a64", "400K steps"], "900k": ["#58b7ff", "900K steps (published)"], "100k": ["#ffb01f", "100K steps"], random: ["#b9c0cc", "Untrained"] };
+const INFO = { "400k": ["#ff5a64", "AI after 400K steps"], "900k": ["#58b7ff", "AI after 900K steps (published)"], "100k": ["#ffb01f", "AI after 100K steps"], random: ["#b9c0cc", "Untrained AI"] };
 const gGeo = ghostGeometry(buildCar(0.42).car), G = {}; garage.glass.set(gGeo);
 const partTags = garage.PARTS.map(([a, b, s]) => { const t = document.createElement("div"); t.className = "part"; t.style.color = s > 0 ? "#3ddc84" : "#ff6b74"; t.innerHTML = `<b>${b}</b> ${a}`; $("#tags").append(t); return t; });
 for (const [k, [col, name]] of Object.entries(INFO)) {
@@ -93,12 +97,12 @@ const TT = [[0, 0], [0.15, 2.3], [0.235, 3.3], [0.385, 6], [0.573, 8.2], [0.8, T
 const raceTime = (p) => { if (p > 0.8) return lateTime(Math.max(1, p), T_MAX); const x = Math.min(1, Math.max(0, (p - P0) / (P1 - P0))); for (let i = 0; i < TT.length - 1; i++) if (x <= TT[i + 1][0]) { const [a, b] = TT[i], [c, d] = TT[i + 1]; return b + ((d - b) * (x - a)) / (c - a); } return T_MAX; };
 
 const COPY = [
-  [0, 0.085, "<h1>Car 99</h1><p>Shubham Ahuja's own car, on a circuit from his own AI project.</p>"],
-  [0.095, 0.19, inProject("racemind", "<h2>Your rival is an AI. Shubham trained it.</h2><p>The see-through car drives a real recorded lap.</p>")],
-  [0.235, 0.33, inProject("racemind", "<h2>At first it could barely move.</h2><p>Untrained, it never reaches the first corner.</p>")],
-  [0.345, 0.485, inProject("racemind", "<h2>Then it found the throttle. Too much of it.</h2><p>After 100,000 steps: flat out, then off.</p>")],
-  [0.5, 0.588, inProject("racemind", "<h2>Then, one perfect lap.</h2><p>After 400,000 steps: a clean lap in 14.5 seconds.</p>")],
-  [0.6, 0.69, inProject("racemind", "<h2>But one lap proves nothing.</h2><p>So he tested it on 30 tracks. The fast one averaged 386. The steady one averaged 598.42. He published the steady one.</p>")],
+  [0, 0.085, "<h2>Race the AI I trained.</h2><p>You drive the red car. Your rival is the see-through one: a neural network that taught itself to race.</p>"],
+  [0.095, 0.19, "<h2>Its lap is real.</h2><p>Every see-through car replays a lap my AI actually drove in testing.</p>"],
+  [0.235, 0.33, "<h2>At first it could barely move.</h2><p>Untrained, it never reaches the first corner.</p>"],
+  [0.345, 0.485, "<h2>Then it found the throttle. Too much of it.</h2><p>After 100,000 practice steps: flat out, then off the track.</p>"],
+  [0.5, 0.588, "<h2>Then, one perfect lap.</h2><p>After 400,000 steps: a clean lap in 14.5 seconds.</p>"],
+  [0.6, 0.69, "<h2>But one lap proves nothing.</h2><p>So I tested it on 30 tracks. The fast one averaged 386. The steady one averaged 598.42. I published the steady one.</p>"],
   [0.702, 0.795, projectCard("racemind", "<small>Baseline 95% CI 544.78 to 652.05.</small>")],
   ...LATE_COPY,
 ];
@@ -142,10 +146,26 @@ const xs = trackXY.map((q) => q[0]), ys = trackXY.map((q) => q[1]), mx = Math.mi
 const mp = (x, z) => [(10 + (x - mx) * ms).toFixed(1), (10 + (my + z) * ms).toFixed(1)];
 const loop = `M${trackXY.map(([x, y]) => mp(x, -y)).join("L")}Z`;
 // Scenes in story order, used by the arrow keys: [name, where a jump lands, where the section begins]
-const STOPS = [["Garage", -1, -1], ["Vehicle Console", -0.708, -0.73], ["Cockpit", -0.21, -0.45], ["The start", 0.006, 0], ["RaceMind AI", 0.71, 0.2], ["Upthrust", 1.06, 1], ["Bonami", 1.62, 1.56], ["Anomaly Detection", 2.7, 2], ["Skills", 3.1, 3], ["Journey", 4.04, 4], ["Certificates", 6.3, 6], ["Contact", 7.6, 7]];
+const STOPS = [["Garage", -1, -1], ["Vehicle Console", -0.708, -0.73], ["Cockpit", -0.21, -0.45], ["The start", 0.006, 0], ["RaceMind AI", 0.71, 0.2], ["Anomaly Detection", 2.7, 2], ["Upthrust", 1.06, 1], ["Bonami", 1.62, 1.56], ["Skills", 3.1, 3], ["Journey", 4.04, 4], ["Certificates", 6.3, 6], ["Contact", 7.6, 7]];
+// The line at the top of every scene: what this is, its name, and what the picture means
+const CONTEXT = {
+  Garage: ["Welcome", "Shubham Ahuja, AI engineer", "A race weekend in my garage. Each stop shows one part of my work."],
+  "Vehicle Console": ["Project 1 of 3", "Vehicle Intelligence Console", "My app that prices used cars. The labels show what moved this car's price."],
+  Cockpit: ["Project 2 of 3", "RaceMind AI", "Suiting up to race an AI driver I trained."],
+  "The start": ["Project 2 of 3", "RaceMind AI", "Red car: you. See-through car: the AI I trained."],
+  "RaceMind AI": ["Project 2 of 3", "RaceMind AI", "Each see-through car is my AI after a different amount of practice."],
+  "Anomaly Detection": ["Project 3 of 3", "Anomaly Detection Pipeline", "Each dot is a location report. Our system finds the one that is wrong."],
+  Upthrust: ["Internship 1 of 2", "Upthrust.io", "The three stands are the three AI agent systems I built there."],
+  Bonami: ["Internship 2 of 2", "Bonami Software", "The wall shows client issues going from open to done."],
+  Skills: ["Skills", "What I work with", "Each tyre carries one group of skills."],
+  Journey: ["Journey", "2023 to today", "Each bridge over the track is one milestone."],
+  Certificates: ["Certificates", "Research, certificates and hackathons", "Each stand holds one achievement."],
+  Contact: ["Contact", "Let's talk", "Send a message, or take my résumé."],
+};
+const CHAPTER = { Driver: "Who I am", Projects: "Three live apps", Internships: "Two teams, 2025 and 2026", Skills: "What I work with", Journey: "2023 to today", Certificates: "Research and awards", Contact: "Let's talk" };
 const NS = STOPS.length;
 // What visitors choose from: [sign, scenes it covers, where a click lands (or a board that opens), sign position on the map panel]
-const SIGNS = [["Driver", ["Garage", "Cockpit", "The start"], -0.8, 290, 103], ["Projects", ["Vehicle Console", "RaceMind AI", "Anomaly Detection"], "board", 106, 50], ["Internships", ["Upthrust", "Bonami"], "board", 160, 154], ["Skills", ["Skills"], 3.1, 142, 230], ["Journey", ["Journey"], 4.04, 212, 230], ["Certificates", ["Certificates"], 6.3, 256, 262], ["Contact", ["Contact"], 7.6, 338, 208]];
+const SIGNS = [["Driver", ["Garage"], -1, 340, 152], ["Projects", ["Vehicle Console", "Cockpit", "The start", "RaceMind AI", "Anomaly Detection"], "board", 200, 86], ["Side quests", [], "board", 236, 176], ["Internships", ["Upthrust", "Bonami"], "board", 152, 148], ["Skills", ["Skills"], 3.1, 142, 230], ["Journey", ["Journey"], 4.04, 212, 230], ["Certificates", ["Certificates"], 6.3, 256, 262], ["Contact", ["Contact"], 7.6, 338, 208]];
 const signOf = (scene) => SIGNS.findIndex((x) => x[1].includes(scene));
 $("#map").innerHTML = `<path d="${loop}" class="road"/>${STOPS.map(([n], i) => `<path d="${loop}" class="seg s${signOf(n)}" data-go="${SIGNS[signOf(n)][0]}" pathLength="${NS}" stroke-dasharray="1.02 ${NS}" stroke-dashoffset="${-i}"/>`).join("")}<g class="me"><path d="M-11 -2.2L-4 -3.4L4 -4.4L9 -3L9 3L4 4.4L-4 3.4L-11 2.2Z"/><path class="tyres" d="M-8.5 -6.2h4.6v3h-4.6zM-8.5 3.2h4.6v3h-4.6zM4 -7.2h5.4v3.4h-5.4zM4 3.8h5.4v3.4h-5.4z"/></g>`;
 $("header svg").innerHTML = '<path fill="#f4f0e8" d="M40.55 0L110.8 0L104.9 22L42.9 22L38.35 39L86.35 39L96.6 53L87.75 86L70 100L0 100L5.9 78L67.9 78L72.45 61L24.45 61L14.2 47L23.04 14ZM90 100L150.8 0L178.8 0L186 100L162 100L156.76 30L114 100Z"/><path fill="#e10a1d" d="M125 100L148.18 62L151 100Z"/>';
@@ -159,7 +179,7 @@ let speed = 0, drive = 0, held = 0; // held: 1 while a drive key is down, -1 for
 const read = () => { goal = scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight); }; addEventListener("scroll", read, { passive: true }); read(); w = goal;
 const tmp = v(0, 0, 0);
 
-const RACE_RADIO = [[0.202, 0.262, "Engineer", "Lights out. Go, go, go."], [0.525, 0.555, "Engineer", "Who taught that thing to drive?"], [0.555, 0.59, "99", "I did."], ...LATE_RADIO];
+const RACE_RADIO = []; // team radio is kept to the helmet scene, so nothing competes with the project text
 function say(line) { $("#radio").innerHTML = line ? `<b>${line[2]}</b> ${line[3]}` : ""; }
 
 // --- Hold to launch
@@ -218,9 +238,10 @@ function listen(now) { // runs every frame, even when the picture is still
 // 1 pit wall, 2 fault, 3 pit stop, 4 boards, 5 finish, 6 trophies, 7 contact.
 const SEG = [1150, 1000, 380, 260, 340, 500, 160, 420, 150], SUM = SEG.reduce((a, b) => a + b, 0); $("#scroll").style.height = SUM + 100 + "vh";
 const LENGTH = SUM / 100, PACE = 1.15; // whole story in screens, and top speed in screens a second
-const EDGE = SEG.reduce((a, x) => [...a, a.at(-1) + x / SUM], [0]);
-function toP(w) { let i = EDGE.findIndex((e) => w < e) - 1; if (i < 0) i = SEG.length - 1; const u = Math.min(1, Math.max(0, (w - EDGE[i]) / (EDGE[i + 1] - EDGE[i]))); return i === 0 ? u - 1 : i === 1 ? u * 0.8 : i - 1 + u; }
-function toW(p) { const i = p < 0 ? 0 : p < 0.8 ? 1 : Math.min(SEG.length - 1, Math.floor(Math.max(1, p)) + 1), u = i === 0 ? p + 1 : i === 1 ? p / 0.8 : Math.max(1, p) - (i - 1); return EDGE[i] + u * (EDGE[i + 1] - EDGE[i]); }
+const ORDER = [0, 1, 3, 2, 4, 5, 6, 7, 8]; // the third project is told before the internships, so each kind of work stays together
+const EDGE = ORDER.reduce((a, i) => [...a, a.at(-1) + SEG[i] / SUM], [0]);
+function toP(w) { let j = EDGE.findIndex((e) => w < e) - 1; if (j < 0) j = SEG.length - 1; const i = ORDER[j], u = Math.min(1, Math.max(0, (w - EDGE[j]) / (EDGE[j + 1] - EDGE[j]))); return i === 0 ? u - 1 : i === 1 ? u * 0.8 : i - 1 + u; }
+function toW(p) { const i = p < 0 ? 0 : p < 0.8 ? 1 : Math.min(SEG.length - 1, Math.floor(Math.max(1, p)) + 1), u = i === 0 ? p + 1 : i === 1 ? p / 0.8 : Math.max(1, p) - (i - 1), j = ORDER.indexOf(i); return EDGE[j] + u * (EDGE[j + 1] - EDGE[j]); }
 const modeOf = (p) => (p < 0 ? "garage" : p >= 2.2 && p < 3 ? "data" : p >= 3 && p < 4 ? "pit" : p >= 6 ? "podium" : "track");
 let mode = null; const late = {};
 /** The later scenes are built after the page has opened, or at once if the visitor jumps ahead. */
@@ -240,7 +261,9 @@ function enter(m) {
 let hudN = -1, radioN = -1;
 const place = (el, pos, on) => { tmp.copy(pos).project(camera); const ok = on && tmp.z < 1 && Math.abs(tmp.x) < 0.98 && Math.abs(tmp.y) < 0.95; el.style.opacity = ok ? 1 : 0; if (ok) el.style.transform = `translate(${((tmp.x + 1) / 2) * innerWidth}px,${((1 - tmp.y) / 2) * innerHeight}px) translate(-50%,-100%)`; };
 function setCopy(list, x) { const i = list.findIndex(([a, b]) => x >= a && x < b); if (i === copyI) return; copyI = i; const el = $("#copy"); el.style.opacity = 0; document.body.classList.remove("reading"); if (i >= 0) setTimeout(() => { if (copyI === i) { el.innerHTML = list[i][2]; el.style.opacity = 1; document.body.classList.toggle("reading", !!el.querySelector(innerWidth < 701 ? ".card, .job" : ".card")); } }, calm ? 0 : 160); else setTimeout(() => { if (copyI === i) el.innerHTML = ""; }, 400); }
+let bootT = 0;
 function opening(g, raw) {
+  const nowT = performance.now(); if (!bootT) bootT = nowT; const boot = calm ? 1 : Math.min(1, (nowT - bootT - 350) / 2200); garage.boot(boot); if (boot < 1) dirty = true;
   garage.pose(g); const tall = innerWidth < innerHeight;
   if (look) { orbit.target.set(0, 0.5, 0); orbit.update(); camera.fov = tall ? 60 : 42; camera.clearViewOffset(); }
   else {
@@ -264,7 +287,7 @@ function special(P, now, raw) {
     if (Math.abs(s.off) > 0.01) camera.setViewOffset(innerWidth, innerHeight, tall ? 0 : s.off * innerWidth * 0.34, tall ? -s.off * innerHeight * 0.34 : 0, innerWidth, innerHeight); else camera.clearViewOffset();
   }
   camera.updateProjectionMatrix(); camera.updateMatrixWorld(); rush.uniforms.k.value = 0; rush.uniforms.g.value = calm ? 0 : mode === "data" ? 1 - ss(0, 0.06, u) : 0; rush.uniforms.t.value = P * 260;
-  const white = mode === "data" ? ss(0.965, 1, u) : mode === "pit" ? Math.max(1 - ss(0, 0.035, u), ss(0.975, 1, u)) : 0; if (mode === "podium") veil("#000", 1 - ss(0, 0.05, u)); else veil("#eef2ff", look ? 0 : white);
+  const white = mode === "data" ? ss(0.975, 1, u) : mode === "pit" ? Math.max(1 - ss(0, 0.035, u), ss(0.975, 1, u)) : 0; if (mode === "podium") veil("#000", 1 - ss(0, 0.05, u)); else veil("#0d0e10", look ? 0 : white);
   setCopy(COPY, P); radioLine(P); $("#hint").style.opacity = ""; const form = mode === "podium" && P > 7.42 && !look; if (form !== formOn) { formOn = form; $("#contact").classList.toggle("on", form); $("#contact").inert = !form; }
   draw(raw);
 }
@@ -287,17 +310,23 @@ $("#stops").innerHTML = SIGNS.map(([n, , , x, y], i) => `<button type="button" d
 $("#list").innerHTML = SIGNS.map(([n], i) => `<li class="s${i}"><button type="button" data-go="${n}">${n}</button></li>`).join("");
 const point = (n) => { const sign = SIGNS.some((x) => x[0] === n) ? n : SIGNS[signOf(n)]?.[0]; for (const el of document.querySelectorAll("#stops [data-go], #map [data-go]")) el.classList.toggle("lit", el.dataset.go === sign); $("#track").classList.toggle("aim", !!sign); };
 // Boards: all projects, or both internships, side by side
-const board = $("#board"), openBoard = (n) => { const [t, sub, html] = BOARDS[n]; held = 0; board.className = `s${SIGNS.findIndex((x) => x[0] === n)}`; $("#board h2").textContent = t; $("#board header p").textContent = sub; $("#board ol").innerHTML = html; board.setAttribute("aria-label", t); board.showModal(); board.scrollTop = 0; };
-board.addEventListener("click", (e) => { const go = e.target.closest("[data-scene]")?.dataset.scene; if (go) { board.close(); goTo(go); } else if (e.target === board || e.target.closest(".shut")) board.close(); });
+const board = $("#board"), openBoard = (n) => { const [t, sub, html] = BOARDS[n]; held = 0; board.className = `s${SIGNS.findIndex((x) => x[0] === n)}`; $("#board h2").textContent = t; $("#board header p").textContent = sub; $("#board ol").innerHTML = html; $("#board .more").hidden = n !== "Projects"; board.setAttribute("aria-label", t); if (!board.open) board.showModal(); board.scrollTop = 0; };
+board.addEventListener("click", (e) => { const go = e.target.closest("[data-scene]")?.dataset.scene; if (e.target.closest(".more")) openBoard("Side quests"); else if (go) { board.close(); goTo(go); } else if (e.target === board || e.target.closest(".shut")) board.close(); });
 for (const box of ["#track", "#list"]) { $(box).addEventListener("pointerover", (e) => point(e.target.dataset.go || "")); $(box).addEventListener("pointerleave", () => point("")); $(box).addEventListener("focusin", (e) => point(e.target.dataset.go || "")); $(box).addEventListener("focusout", () => point("")); }
 const menu = (on) => { document.body.classList.toggle("menu", on); $("#menu").setAttribute("aria-expanded", on); };
 $("#menu").onclick = () => menu(!document.body.classList.contains("menu"));
-for (const el of [$("#stops"), $("#list"), $("#map")]) el.addEventListener("click", (e) => { const n = e.target.closest("[data-go]")?.dataset.go; if (!n) return; menu(false); const to = SIGNS.find((x) => x[0] === n)[2]; if (to === "board") openBoard(n); else jump(to); point(""); document.activeElement?.blur?.(); });
+for (const el of [$("#stops"), $("#list"), $("#map"), $("#copy")]) el.addEventListener("click", (e) => { const n = e.target.closest("[data-go]")?.dataset.go; if (!n) return; menu(false); const to = SIGNS.find((x) => x[0] === n)[2]; if (to === "board") openBoard(n); else jump(to); point(""); document.activeElement?.blur?.(); });
 let hereNow = "", tracked = -1;
 function track() {
   if (Math.abs(w - tracked) < 1e-5) return; tracked = w; const q = onRoad(lapAt(w)), P = toP(w); const q2 = onRoad(Math.min(0.9999, lapAt(w)) + 0.004), q1 = onRoad(lapAt(w) - 0.004); me.setAttribute("transform", `translate(${q.x.toFixed(2)} ${q.y.toFixed(2)}) rotate(${((Math.atan2(q2.y - q1.y, q2.x - q1.x) * 180) / Math.PI + 180).toFixed(1)}) scale(1.25)`);
-  const now = [...STOPS].reverse().find((x) => P >= x[2] - 0.004)[0], i = STOPS.findIndex((x) => x[0] === now); if (now !== hereNow) { hereNow = now; $("#here").textContent = now; const sign = SIGNS[signOf(now)][0]; for (const b of document.querySelectorAll("#stops button, #list button")) b.toggleAttribute("aria-current", b.dataset.go === sign); document.querySelectorAll("#map .seg").forEach((b, k) => { b.classList.toggle("past", k < i); b.classList.toggle("now", k === i); }); }
-  $("#clock").textContent = mode === "track" && P > 0.2 && P < 6 ? `Lap ${Math.min(raceTime(P), GHOST_END).toFixed(1)} s` : "";
+  let i = NS - 1; while (i && w < begins[i] - 0.0008) i--; const now = STOPS[i][0];
+  if (now !== hereNow) {
+    const sign = SIGNS[signOf(now)][0], before = hereNow && SIGNS[signOf(hereNow)][0], [kind, title, note] = CONTEXT[now]; hereNow = now; $("#here").textContent = now;
+    $("#crumb").className = `s${signOf(now)}`; $("#crumb").innerHTML = `<span>${kind}</span><b>${title}</b><p>${note}</p>`; document.body.classList.toggle("intro", now === "Garage");
+    if (before && before !== sign && !calm && !look) { const e = $("#wipe"); e.className = `s${signOf(now)}`; e.innerHTML = `<div><b>${sign}</b><span>${CHAPTER[sign]}</span></div>`; void e.offsetWidth; e.classList.add("go"); }
+    for (const b of document.querySelectorAll("#stops button, #list button")) b.toggleAttribute("aria-current", b.dataset.go === sign); document.querySelectorAll("#map .seg").forEach((b, k) => { b.classList.toggle("past", k < i); b.classList.toggle("now", k === i); });
+  }
+  $("#clock").textContent = mode === "track" && P > 0.2 && P < 0.8 ? `Lap ${Math.min(raceTime(P), GHOST_END).toFixed(1)} s` : "";
 }
 
 // Keys: hold Space (or the down arrow) to drive, up to reverse, left and right to change scene.
@@ -307,9 +336,9 @@ addEventListener("keydown", (e) => {
   if (e.code === "Space" && e.target.closest?.("button, a")) return;
   if (launch.waiting && e.code === "Space") { e.preventDefault(); held = 0; if (!e.repeat || (launch.phase === "armed" && performance.now() - armedAt > 900)) launch.press(performance.now()); return; }
   if (e.code in DRIVE) { e.preventDefault(); if (!look) { held = DRIVE[e.code]; dirty = true; } return; }
-  if (e.repeat) return; const at = toP(w);
-  if (e.code === "ArrowRight") { e.preventDefault(); jump(STOPS.find((x) => x[1] > at + 0.012)?.[1] ?? 7.6); }
-  else if (e.code === "ArrowLeft") { e.preventDefault(); jump([...STOPS].reverse().find((x) => x[1] < at - 0.03)?.[1] ?? -1); }
+  if (e.repeat) return;
+  if (e.code === "ArrowRight") { e.preventDefault(); jump(STOPS.find((x) => toW(x[1]) > w + 0.002)?.[1] ?? 7.6); }
+  else if (e.code === "ArrowLeft") { e.preventDefault(); jump([...STOPS].reverse().find((x) => toW(x[1]) < w - 0.005)?.[1] ?? -1); }
   else if (e.code === "KeyM") $("#sound").click();
   else if (e.code === "KeyL" || (e.code === "Escape" && look)) $("#look").click();
   else if (e.code === "Escape") menu(false);
@@ -366,7 +395,7 @@ function frame(now) {
   const far = Math.abs(goal - w) * LENGTH; if (calm) w = goal;
   else { const top = ((PACE + Math.max(0, far - 1.2) * 0.9) / LENGTH), h = Math.min(dt, 0.05); speed += (30 * (goal - w) - 11 * speed) * h; speed = Math.max(-top, Math.min(top, speed)); const was = goal - w; w += speed * h; if ((goal - w) * was < 0 || (Math.abs(goal - w) < 5e-5 && Math.abs(speed) < 4e-4)) { w = goal; speed = 0; } }
   const P = toP(w), here = modeOf(P); if (here !== mode) enter(here); if (here === "garage") return opening(P + 1, raw); if (here !== "track") { p = P; lastP = P; return special(P, now, raw); }
-  p = P; rush.uniforms.g.value = calm ? 0 : ss(2.02, 2.2, p) * (p < 2.21 ? 1 : 0); rush.uniforms.t.value = p * 260; veil(p > 5.9 ? "#000" : "#eef2ff", p > 5.9 ? ss(5.95, 6, p) : p > 3.9 ? 1 - ss(4, 4.03, p) : 1 - ss(0, 0.012, p));
+  p = P; rush.uniforms.g.value = calm ? 0 : ss(2.02, 2.2, p) * (p < 2.21 ? 1 : 0); rush.uniforms.t.value = p * 260; veil("#0d0e10", p > 5.9 ? ss(5.95, 6, p) : p >= 4 ? 1 - ss(4, 4.03, p) : p >= 2 ? 1 - ss(2, 2.03, p) : p >= 1 ? Math.max(1 - ss(1, 1.035, p), ss(1.98, 2, p)) : Math.max(1 - ss(0, 0.012, p), ss(0.79, 0.8, p)));
   // --- The start. The page waits here until the visitor launches, or moves on.
   const goalP = toP(goal);
   if (launch.phase === "done" && p < 0.1) launch.phase = "idle";
@@ -385,12 +414,12 @@ function frame(now) {
   const steer = pose.speed < 3 ? 0 : THREE.MathUtils.clamp(turn * 0.16, -0.3, 0.3); hero.steering.rotation.z = steer * 3; hero.head.rotation.y = steer * 0.7;
   for (const w of hero.wheels) { if (w.front) w.pivot.rotation.y = steer; w.spin.rotation.x = -(pose.s / w.R) % (Math.PI * 2); }
 
-  const main = G["400k"].at(t).p;
+  reflect(); const main = G["400k"].at(t).p;
   for (const [k, g] of Object.entries(G)) {
     const q = g.at(t); g.o.position.copy(q.p); g.o.rotation.y = q.yaw; g.pos = q.p;
     // All recordings start on the same spot, so the others fade in once they have separated.
     let o = k === "400k" ? 1 : ss(3.5, 8, q.p.distanceTo(main)); if (k === "400k") o *= 1 - ss(GHOST_END + 0.5, GHOST_END + 1.6, t);
-    if (p >= 1 && p < 2) o *= 0.22; // keep the pit wall in view
+    o *= ss(0.03, 0.05, p) * (1 - ss(0.79, 0.8, p)); // the AI drivers appear only inside their own project
     g.vis = o; g.mat.uniforms.o.value = o; g.o.visible = o > 0.01;
   }
   // Five lights: on one at a time, then out
@@ -402,7 +431,7 @@ function frame(now) {
   camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   rush.uniforms.k.value = look || calm || still ? 0 : Math.min(0.11, pose.speed * 0.0013);
 
-  for (const g of Object.values(G)) { tmp.copy(g.pos).setY(1.45).project(camera); const d = camera.position.distanceTo(g.pos), show = g.vis > 0.5 && tmp.z < 1 && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 0.9 && d < 170 && d > 3 && !look; g.tag.style.opacity = show ? 1 : 0; if (show) g.tag.style.transform = `translate(${((tmp.x + 1) / 2) * innerWidth}px,${((1 - tmp.y) / 2) * innerHeight}px) translate(-50%,-100%)`; }
+  for (const g of Object.values(G)) { tmp.copy(g.pos).setY(1.45).project(camera); const d = camera.position.distanceTo(g.pos), show = g.vis > 0.5 && tmp.z < 1 && Math.abs(tmp.x) < 1 && Math.abs(tmp.y) < 0.9 && d < 170 && d > 3 && !look && p > 0.09; g.tag.style.opacity = show ? 1 : 0; if (show) g.tag.style.transform = `translate(${((tmp.x + 1) / 2) * innerWidth}px,${((1 - tmp.y) / 2) * innerHeight}px) translate(-50%,-100%)`; }
   setCopy(COPY, p); if (formOn) { formOn = false; $("#contact").classList.remove("on"); $("#contact").inert = true; }
   radioLine(p);
   $("#hint").style.opacity = ""; camera.clearViewOffset();

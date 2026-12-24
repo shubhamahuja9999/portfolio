@@ -93,7 +93,9 @@ function paint() {
         diffuseColor.rgb = mix(diffuseColor.rgb, bone, band(over, 0.0, 0.016)); diffuseColor.rgb = mix(diffuseColor.rgb, sun, band(over, 0.025, 0.034)); diffuseColor.rgb = mix(diffuseColor.rgb, ink, band(over, -9.0, 0.0));
         float up = smoothstep(0.50, 0.505, y - 0.12 * smoothstep(0.9, 1.6, z) * -1.0) * step(ax, 0.215) * step(0.28, z), k = z + 0.85 * (y - 0.73);
         diffuseColor.rgb = mix(diffuseColor.rgb, bone, up * band(k, 0.70, 1.35)); diffuseColor.rgb = mix(diffuseColor.rgb, ink, up * band(k, 1.35, 1.40)); diffuseColor.rgb = mix(diffuseColor.rgb, sun, up * band(k, 1.40, 1.425)); diffuseColor.rgb = mix(diffuseColor.rgb, ink, up * band(k, 0.65, 0.70));
-        float v = z + ax * 1.7, nose = step(z, -1.9) * step(0.012, over - 0.034); diffuseColor.rgb = mix(diffuseColor.rgb, bone, nose * band(v, -2.40, -2.33)); diffuseColor.rgb = mix(diffuseColor.rgb, sun, nose * band(v, -2.305, -2.28)); }`);
+        float v = z + ax * 1.7, nose = step(z, -1.9) * step(0.012, over - 0.034); diffuseColor.rgb = mix(diffuseColor.rgb, bone, nose * band(v, -2.40, -2.33)); diffuseColor.rgb = mix(diffuseColor.rgb, sun, nose * band(v, -2.305, -2.28)); diffuseColor.rgb *= mix(0.42, 1.0, smoothstep(0.05, 0.40, y)); }`)
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+        totalEmissiveRadiance += vec3(0.42, 0.55, 0.85) * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0) * 0.13;`);
   };
   return m;
 }

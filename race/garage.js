@@ -12,8 +12,8 @@ export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * 
 const mix = (a, b, t) => a + (b - a) * t, mixV = (a, b, t) => a.clone().lerp(b, t);
 
 export const COPY = [
-  [0, 0.1, "<h1>Shubham Ahuja</h1><p>AI Engineer. Car 99.</p>"],
-  [0.165, 0.265, "<h2>I build AI agents, and I test whether they actually work.</h2><p>Delhi, India. B.Tech in AI &amp; Data Science, 2023 to 2027.</p>"],
+  [0, 0.15, `<h1>Shubham Ahuja</h1><p class="big">AI engineer. I build AI agents, then test whether they really work.</p><ul class="proof"><li><b>3</b> live AI apps</li><li><b>2</b> internships</li><li><b>1</b> published paper</li><li><b>5</b> side projects</li></ul><nav><button type="button" data-go="Projects">See my projects</button><a href="/resume">Read my résumé</a></nav>`],
+  [0.165, 0.265, "<h2>What I work on</h2><p class=\"big\">Multi-agent systems, LLM apps and reinforcement learning.</p><p>Delhi, India. B.Tech in AI &amp; Data Science, 2023 to 2027.</p>"],
   [0.285, 0.4, inProject("vehicle", "<h2>What is a used car worth, and why?</h2><p>The app prices the car, then shows what pushed the price up or down.</p>")],
   [0.41, 0.545, projectCard("vehicle", "<small>The labels on the car came from one real example in the app, an Audi.</small>")],
 ];
@@ -92,12 +92,12 @@ export function buildGarage(hero, light) {
   // Polished floor: a mirrored copy of the car and lamps, seen faintly through the floor
   let mirror = null; if (!light) { mirror = new THREE.Group(); mirror.scale.y = -1; scene.add(mirror); tubes.forEach((t) => mirror.add(new THREE.Mesh(t.o.geometry, t.m))); const c = hero.car.clone(true); c.traverse((o) => { o.castShadow = false; }); mirror.add(c); mirror.userData.car = c; }
 
-  let head = [0, 0]; const shotFor = (g) => shot(g);
+  let boot = 0, head = [0, 0]; const shotFor = (g) => shot(g);
   function pose(g) {
     if (d.root.parent !== scene) scene.add(d.root);
     // Lights: rows come on one by one; the first one flickers.
     const on = ROWS.map((_, i) => ss(0, 1, (g - (-0.03 + i * 0.034)) / 0.012)); const fl = g > 0.002 && g < 0.03 ? 0.35 + 0.65 * (Math.sin(g * 1900) > -0.2) : 1; on[0] *= fl;
-    tubes.forEach((t, i) => t.m.color.setRGB(3.1 * on[i], 3.25 * on[i], 3.6 * on[i])); const lvl = on.reduce((a, b) => a + b, 0) / 5; stage.uDark.value = 0.035; stage.uLit.value = mix(4.6, -9, clamp((g + 0.005) / 0.15)); scene.environmentIntensity = 0.3 + 0.35 * lvl;
+    if (boot > 0) on.forEach((v, i) => { on[i] = Math.max(v, ss(i * 0.14, i * 0.14 + 0.3, boot)); }); tubes.forEach((t, i) => t.m.color.setRGB(3.1 * on[i], 3.25 * on[i], 3.6 * on[i])); const lvl = on.reduce((a, b) => a + b, 0) / 5; stage.uDark.value = 0.035; stage.uLit.value = mix(4.6, -9, Math.max(clamp((g + 0.005) / 0.15), clamp(boot))); scene.environmentIntensity = 0.3 + 0.35 * lvl;
 
     // Scan: glass opens nose to tail, then the paint returns nose to tail.
     const hi = mix(-3.2, 2.9, ss(0.3, 0.4, g)), lo = mix(-3.2, 2.9, ss(0.48, 0.545, g)), scanning = g > 0.3 && g < 0.545;
@@ -132,7 +132,7 @@ export function buildGarage(hero, light) {
     if (stepLeg.mesh.visible) { const k = ss(0.793, 0.812, g), sole = V(-0.02, mix(1.12, 0.565, k), mix(0.1, -0.08, k)), ankle = sole.clone().add(V(0, 0.15, 0.03)), hip = V(-0.34, mix(1.75, 1.42, k), 0.2), { mid, end } = bend(hip, ankle, 0.45, 0.4, V(0.35, 0.2, -1)); stepLeg.set(hip, mid, end); stepBoot.position.copy(sole); stepBoot.rotation.set(mix(0.35, 0, k), Math.PI, 0); }
 
     // Door
-    const rise = ss(0.945, 0.99, g); door.position.y = rise * 3.4; const L = rise * 2.2; outside.material.color.setRGB(L, L, L * 1.04); spill.material.color.setRGB(rise * 0.5, rise * 0.52, rise * 0.58); outside.visible = rise > 0; spill.visible = rise > 0; doorSign.visible = rise < 0.6;
+    const rise = ss(0.945, 0.99, g); door.position.y = rise * 3.4; const L = rise * 2.2; outside.material.color.setRGB(L * 0.1, L * 0.07, L * 0.13); spill.material.color.setRGB(rise * 0.5, rise * 0.52, rise * 0.58); outside.visible = rise > 0; spill.visible = rise > 0; doorSign.visible = rise < 0.6;
     if (mirror) { const c = mirror.userData.car, src = []; hero.car.traverse((o) => src.push(o)); let i = 0; c.traverse((o) => { const q = src[i++]; if (q) { o.visible = q.visible; o.position.copy(q.position); } }); }
   }
 
@@ -156,6 +156,6 @@ export function buildGarage(hero, light) {
     return { p, l, f, off };
   }
   /** Black while the camera passes through the visor, white as the door opens. */
-  const veil = (g) => { const b = ss(0.68, 0.688, g) * (1 - ss(0.692, 0.7, g)); return b > 0 ? ["#000", b] : ["#eef2ff", ss(0.975, 0.998, g)]; };
-  return { scene, pose, shot, veil, driver: d, glass, PARTS, tagOn: (g, i) => (g > 0.408 ? 0 : 1) * ss(0.33 + i * 0.0, 0.34, g) * (stage.uHi.value > PARTS[i][3].z + 0.15 ? 1 : 0) * (stage.uLo.value < PARTS[i][3].z ? 1 : 0), setHead: (x, y) => { head = [x, y]; }, leave() { stage.uLo.value = stage.uHi.value = 0; stage.uLit.value = -1e6; stage.uDark.value = 1; hero.guts.visible = false; grips[1].visible = grips[-1].visible = false; hero.pilot.visible = hero.hands.visible = hero.steering.visible = true; hero.steering.position.copy(swHome); hero.screen.material.color.setScalar(1.3); } };
+  const veil = (g) => { const b = ss(0.68, 0.688, g) * (1 - ss(0.692, 0.7, g)); return b > 0 ? ["#000", b] : ["#0d0e10", ss(0.975, 0.998, g)]; };
+  return { scene, pose, shot, veil, driver: d, boot: (k) => { boot = Math.max(0, k); }, glass, PARTS, tagOn: (g, i) => (g > 0.408 ? 0 : 1) * ss(0.33 + i * 0.0, 0.34, g) * (stage.uHi.value > PARTS[i][3].z + 0.15 ? 1 : 0) * (stage.uLo.value < PARTS[i][3].z ? 1 : 0), setHead: (x, y) => { head = [x, y]; }, leave() { stage.uLo.value = stage.uHi.value = 0; stage.uLit.value = -1e6; stage.uDark.value = 1; hero.guts.visible = false; grips[1].visible = grips[-1].visible = false; hero.pilot.visible = hero.hands.visible = hero.steering.visible = true; hero.steering.position.copy(swHome); hero.screen.material.color.setScalar(1.3); } };
 }

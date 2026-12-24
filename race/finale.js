@@ -40,16 +40,15 @@ const fault = (found) => projectCard("anomaly", found ? "<small>You spotted the 
 export const LATE_COPY = [
   [1.03, 1.55, UPTHRUST],
   [1.58, 1.985, BONAMI],
-  [2.03, 2.3, inProject("anomaly", "<h2>Something is wrong.</h2>")],
+  [2.03, 2.3, inProject("anomaly", "<h2>Now, a different kind of signal.</h2><p>From one race car to thousands of live locations.</p>")],
   [2.32, 2.62, inProject("anomaly", "<h2>One of these points does not belong.</h2><p>Can you tap it before the system finds it?</p>")],
   [2.66, 2.995, fault(false)],
   ...TYRES.map(([t, l], i) => [3.05 + i * 0.2, 3.235 + i * 0.2, `<h2>${t.replace("&", "&amp;")}</h2><div class="skills">${S(l)}</div>`]),
   ...BOARDS.map(([y, t], i) => [i ? cross[i - 1] + 0.012 : 4.03, cross[i] + 0.01, `<h2>${y}</h2><p class="big">${t.replace("&", "&amp;")}</p>`]),
-  [5.42, 5.985, "<h2>P1. You beat his AI by a nose.</h2><p>And the untrained one? Still looking for the first corner.</p>"],
+  [5.42, 5.985, "<h2>Next finish line: 2027</h2><p class=\"big\">Completing my B.Tech in AI &amp; Data Science at ADGIPS Delhi.</p>"],
   ...TROPHIES.map((t, i) => [6.24 + i * TSTEP, 6.24 + (i + 0.97) * TSTEP, trophyCopy(t)]),
 ];
 export const setFound = () => { LATE_COPY.find((c) => c[0] === 2.66)[2] = fault(true); };
-export const LATE_RADIO = [[1.28, 1.52, "Engineer", "Three agent teams on the wall. They already have your strategy."], [2.06, 2.2, "99", "Something's off at the rear."], [2.72, 2.95, "Engineer", "Found it. Rear left. Box, box."], [5.42, 5.68, "Engineer", "That's P1. You beat your own AI."], [5.7, 5.95, "99", "Next version will be faster."]];
 export const LATE_CUES = [[2.62, "ping"], [3.862, "click"], [3.905, "click"], [6.02, "cheer"]]; // anomaly found, tyres on, car down, podium
 
 // --- Scene 7: added to the track, on the inside of the long straight
@@ -92,7 +91,7 @@ export function addWall(scene, light) {
   const nIn = light ? 900 : 2200, near = (p) => hubs.reduce((a, b) => (a.distanceTo(p) < b.distanceTo(p) ? a : b));
   const inn = flow(nIn, (i) => { const a = from[(i * 7) % N], h = near(a), e = h.clone().add(V(gauss() * 1.4, gauss() * 0.3, gauss() * 1.4)); return [a, a.clone().lerp(e, 0.55).add(V(0, 1.6 + rnd(), 0)), e]; }, "#5fb8ff", 0.085);
   const outF = flow(light ? 260 : 520, (i) => { const h = hubs[i % 3].clone().add(V(gauss() * 0.08, 0.1 + gauss() * 0.06, gauss() * 0.08)); return [h, h, h]; }, "#ff4d5a", 0.13); outF.uniforms.out.value = 1;
-  return { root, update(p, car) { root.visible = p > 0.62 && p < 2.25; fix.uniforms.k.value = ss(1.58, 1.93, p) * 1.02; inn.uniforms.t.value = p * 9; outF.uniforms.t.value = p * 13; outF.uniforms.car.value.copy(car).setY(0.95); } };
+  return { root, update(p, car) { root.visible = p >= 1 && p < 2; fix.uniforms.k.value = ss(1.58, 1.93, p) * 1.02; inn.uniforms.t.value = p * 9; outF.uniforms.t.value = p * 13; outF.uniforms.car.value.copy(car).setY(0.95); } };
 }
 
 // --- Scene 10: six lit bridges over the last part of the lap
@@ -210,7 +209,7 @@ export function buildPodium(hero, d, light, onReady) {
   const spin = TROPHIES.map(() => 0); let spinning = -1, spinT = 0; const HOME = V(0, stepY, 0);
   const stops = [[0.2, V(-0.04, 1.86, 1.35), V(0, 1.8, 0), 34, -0.3], [0.262, V(2.0, 1.85, 6.6), V(2.05, 1.4, -0.6), 46, 0, V(0.2, 1.9, 4.2), 0.12], ...TROPHIES.map((_, i) => [0.24 + (i + 1) * TSTEP, V(X(i) - 0.05, 1.72, Z + 2.45), V(X(i), 1.55, Z), 40, -0.56, null, i ? 0.028 : 0.045]), [1.4, V(-0.1, 1.72, 2.3), V(-0.12, 1.58, 0), 38, 0, V(1.6, 1.8, 3.4), 0.03]]; stops[stops.length - 2][0] = 0.985;
   return { scene, cups, spin(i) { spinning = i; spinT = performance.now(); }, pose(u, now) { // u: 0..2, trophies then radio
-      if (d.root.parent !== scene) scene.add(d.root); const r = d.root, ask = ss(1.02, 1.2, u), H = d.helmet; r.visible = d.legs.visible = d.face.visible = d.hair.visible = H.group.visible = H.chin.visible = true; H.liner.visible = true; H.glass.opacity = 0.97; H.glass.depthWrite = true; d.hair.scale.set(1, 1, 1); r.position.copy(HOME); r.rotation.set(0, 0.04, 0);
+      if (d.root.parent !== scene) scene.add(d.root); const r = d.root, ask = ss(1.02, 1.2, u), H = d.helmet; r.visible = d.legs.visible = d.face.visible = d.hair.visible = H.group.visible = H.chin.visible = true; H.liner.visible = true; H.glass.opacity = 0.97; H.glass.depthWrite = true; d.hair.scale.set(1, 1, 1); r.position.copy(HOME); r.rotation.set(0, 0.04, 0); if (u > 0.262 && u < 0.985) r.visible = false; /* the stands have the stage */
       H.group.rotation.order = "XYZ"; H.group.position.set(0.3, 1.1, 0.12); H.group.rotation.set(0, 0.5, -0.25); H.open(1); d.reach(1, V(0.42, 1.0, 0.29), V(-0.55, -0.1, 0.7), V(-0.7, 0.5, -0.6), V(0.7, -0.35, -0.75), 0);
       const wave = 1 - ss(0.2, 0.3, u), hand = V(mix(mix(-0.3, -0.43, wave), -0.33, ask), mix(mix(0.92, 1.72, wave), 1.26, ask), mix(mix(0.09, 0.16, wave), 0.46, ask)); d.reach(-1, hand, V(mix(mix(0.1, -0.15 + 0.35 * Math.sin(u * 60) * wave, wave), 0.15, ask), mix(mix(-1, 1, wave), 0.9, ask), mix(0.15, 0.45, ask)), V(mix(0.6, 0.8, ask), 0, mix(1, 0.5, ask)), V(-0.9, -0.6, -0.2), ask > 0.5 ? 1 : 0); d.face.rotation.set(0.02, 0, 0); d.eyes.forEach((x) => x.rotation.set(0, 0, 0));
       radio.visible = ask > 0.02; radio.position.set(hand.x + 0.05, hand.y + stepY + 0.115, hand.z + 0.075); radio.rotation.set(-0.12, 0.05, 0.05);

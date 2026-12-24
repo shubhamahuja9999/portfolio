@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { at, curvature, distToTrack, HALF, LEN, FINISH } from "./path.js";
 import { tex, FONT, drawMark, drawNumber, BONE, INK, RED } from "./decals.js";
+import { NOISE } from "./person.js";
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 /** Flat ribbon from lateral a to b (left is +), with uv = (across, metres / uvLen). */
@@ -19,10 +20,26 @@ function ribbon(a, b, y, uvLen, from = 0, to = LEN, step = 2, skip) {
 const wrap = (t, x = 1, y = 1) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(x, y); return t; };
 const speckle = (c, w, h, base, amt, n) => { c.fillStyle = base; c.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const v = rnd(); c.fillStyle = v > 0.5 ? `rgba(255,255,255,${amt * rnd()})` : `rgba(0,0,0,${amt * 2 * rnd()})`; c.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); } };
 
-export function buildTrack(scene) {
+/** Asphalt with real grain: procedural noise for colour, relief and shine, and wet patches that reflect. */
+function wetAsphalt(m, mirror) {
+  if (!mirror) return m; // basic graphics chips keep the plain painted surface
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW = (modelMatrix * vec4(position, 1.0)).xyz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vW;\n${NOISE}`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float px = length(fwidth(vW.xz)), near = 1.0 - smoothstep(0.015, 0.09, px), grit = vn(vec3(vW.xz * 34.0, 3.0)), wet = smoothstep(0.54, 0.68, 0.7 * vn(vec3(vW.xz * 0.23, 1.0)) + 0.3 * vn(vec3(vW.xz * 0.9, 7.0)));
+        diffuseColor.rgb *= mix(1.0, 0.7 + 0.6 * grit, near) * (0.85 + 0.3 * vn(vec3(vW.xz * 0.6, 5.0))) * mix(1.0, 0.5, wet);
+        ${"float low = pow(1.0 - clamp(normalize(cameraPosition - vW).y, 0.0, 1.0), 2.0); diffuseColor.a = 1.0 - (0.14 + 0.5 * wet) * (0.4 + 0.6 * low);"}`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.82 - 0.25 * grit * near, 0.2, wet);")
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = bumped(normal, -vViewPosition, (0.006 * grit * (1.0 - wet) + 0.0012 * vn(vec3(vW.xz * 5.0, 9.0)) * wet) * near);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ float c = 1.0 - abs(2.0 * vn(vec3(vW.xz * 3.2, 11.0)) - 1.0), d = 1.0 - abs(2.0 * vn(vec3(vW.xz * 4.1 + 20.0, 13.0)) - 1.0); totalEmissiveRadiance += vec3(0.30, 0.36, 0.46) * pow(c * d, 9.0) * wet * near * 0.35; }");
+  };
+  m.customProgramCacheKey = () => "asphalt"; return m;
+}
+export function buildTrack(scene, light = false) {
   const root = new THREE.Group(); scene.add(root);
   // Ground layers are painted in order without depth writes, so they never flicker against each other.
-  const layer = (g, m, order) => { Object.assign(m, { depthWrite: false, side: THREE.DoubleSide }); const o = new THREE.Mesh(g, m); o.renderOrder = -20 + order; o.receiveShadow = true; o.frustumCulled = false; root.add(o); return o; };
+  const layer = (g, m, order) => { Object.assign(m, { depthWrite: false, side: THREE.DoubleSide, transparent: !light && order > 2 }); const o = new THREE.Mesh(g, m); o.renderOrder = -20 + order; o.receiveShadow = true; o.frustumCulled = false; root.add(o); return o; };
 
   const grass = wrap(tex(512, 512, (c, w, h) => { speckle(c, w, h, "#10180f", 0.07, 30000); }), 160, 160);
   layer(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: grass }), 0);
@@ -33,7 +50,7 @@ export function buildTrack(scene) {
     const g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(0.45, "rgba(0,0,0,.42)"); g.addColorStop(0.85, "rgba(0,0,0,.35)"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.fillStyle = "#8d8a84"; c.fillRect(10, 0, 13, h); c.fillRect(w - 23, 0, 13, h);
   }));
-  layer(ribbon(HALF, -HALF, 0, 13), new THREE.MeshStandardMaterial({ map: asphalt, roughness: 0.62, metalness: 0.05, envMapIntensity: 0.75 }), 3);
+  layer(ribbon(HALF, -HALF, 0, 13), wetAsphalt(new THREE.MeshStandardMaterial({ map: asphalt, roughness: 0.62, metalness: 0.05, envMapIntensity: light ? 0.75 : 0.5 }), !light), 3);
 
   // Kerbs where the track bends
   const kerb = wrap(tex(64, 256, (c) => { c.fillStyle = "#c9091b"; c.fillRect(0, 0, 64, 128); c.fillStyle = "#a5a29b"; c.fillRect(0, 128, 64, 128); }));
@@ -76,6 +93,11 @@ export function buildTrack(scene) {
   const lampG = mergeGeometries([-1.6, -0.55, 0.55, 1.6].flatMap((x) => [0, 0.95].map((y) => new THREE.BoxGeometry(0.85, 0.7, 0.2).rotateX(0.5).translate(x, y, 0))));
   inst(lampG, new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5.2, 5.8) }), lamps);
   const pl = inst(new THREE.PlaneGeometry(38, 34).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pool, color: new THREE.Color(0.085, 0.09, 0.105), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), pools); pl.renderOrder = -10;
+
+  // Volumetric light: a soft cone of haze under every floodlight
+  if (!light) { const cone = inst(new THREE.CylinderGeometry(1.6, 9.5, 18, 28, 1, true).translate(0, -9, 5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: "varying vec3 n,v,w;varying float y;void main(){vec4 a=instanceMatrix*vec4(position,1.);w=a.xyz;y=uv.y;vec4 m=modelViewMatrix*a;v=-m.xyz;n=normalMatrix*mat3(instanceMatrix)*normal;gl_Position=projectionMatrix*m;}",
+    fragmentShader: `varying vec3 n,v,w;varying float y;${NOISE.split("vec3 bumped")[0]}void main(){float e=pow(abs(dot(normalize(n+1e-5),normalize(v))),2.5),h=.55+.6*vn(w*.22);gl_FragColor=vec4(vec3(.62,.72,1.)*e*h*pow(clamp(y,0.,1.),1.7)*.075*smoothstep(3.,16.,length(v)),1.);}` }), lamps); cone.renderOrder = 7; }
 
   // Grandstands with crowds beside the grid and along the long straight
   const conc = new THREE.MeshStandardMaterial({ color: "#23252a", roughness: 0.9 }), crowd = [], steps = [], roofs = [], strips = [];

@@ -30,6 +30,8 @@ export default function Page() {
           <a className="skip" href="/resume">Résumé</a>
         </div>
       </header>
+      <section id="crumb" aria-live="polite" />
+      <div id="wipe" aria-hidden="true" />
       <div id="veil" />
       <div id="hud" aria-live="polite" />
       <p id="radio" aria-live="polite" />
@@ -40,7 +42,7 @@ export default function Page() {
       <div id="result" aria-live="polite" />
       <section id="copy" aria-live="polite">
         <h1>Shubham Ahuja</h1>
-        <p>AI Engineer. Car 99.</p>
+        <p className="big">AI engineer. I build AI agents, then test whether they really work.</p>
       </section>
       <nav id="track" aria-label="Scenes">
         <svg id="map" viewBox="0 0 220 170" aria-hidden="true" />
@@ -51,7 +53,7 @@ export default function Page() {
       </nav>
       <ul id="list" />
       <p id="hint">
-        <span className="keys">Hold <kbd>Space</kbd> to drive <kbd>←</kbd> <kbd>→</kbd> change scene <kbd>M</kbd> sound <kbd>L</kbd> look around</span>
+        <span className="keys">Scroll, or hold <kbd>Space</kbd>, to drive <kbd>←</kbd> <kbd>→</kbd> change scene <span className="more"><kbd>M</kbd> sound <kbd>L</kbd> look around</span></span>
         <span className="swipe">Swipe up to drive</span>
       </p>
       <section id="contact" aria-label="Contact">
@@ -81,7 +83,10 @@ export default function Page() {
       <dialog id="board">
         <header>
           <div><h2 /><p /></div>
-          <button className="shut" type="button">Back to the race</button>
+          <nav>
+            <button className="more" type="button">See 5 side quests</button>
+            <button className="shut" type="button">Back to the race</button>
+          </nav>
         </header>
         <ol />
       </dialog>
