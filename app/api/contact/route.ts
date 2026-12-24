@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 
-const resend = new Resend("re_C8VKTsbR_5qZPdxngZf5PReHFQGtePuwN");
-
 export async function POST(req: NextRequest) {
   try {
     const { name, email, message } = await req.json();
@@ -22,7 +20,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    await resend.emails.send({
+    // The key lives in a private setting: .env.local on this computer, Environment Variables on the host.
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) throw new Error("RESEND_API_KEY is not set.");
+
+    // Resend reports problems (such as a deleted key) in `error` instead of throwing.
+    const { error } = await new Resend(apiKey).emails.send({
       from: "Portfolio Contact <onboarding@resend.dev>",
       to: "shubhamahuja9999@gmail.com",
       subject: `New message from ${name}`,
@@ -38,6 +41,7 @@ export async function POST(req: NextRequest) {
         </div>
       `,
     });
+    if (error) throw new Error(`${error.name}: ${error.message}`);
 
     return NextResponse.json({ success: true });
   } catch (error) {
